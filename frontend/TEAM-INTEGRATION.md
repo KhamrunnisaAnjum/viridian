@@ -1,3 +1,5 @@
+> Historical frontend baseline. See [the integration guide](../INTEGRATION.md) for the merged APIs, current setup and remaining dependencies.
+
 # Viridian frontend integration
 
 Run from frontend on the frontend branch with Node and installed dependencies. First verify that Django is actually listening on the configured port. The presentation server on 8184 was offline at final handoff. Its temporary runtime lost its Python sources. The final smoke test used the intact QA snapshot separately on port 43845 and stopped it afterward.

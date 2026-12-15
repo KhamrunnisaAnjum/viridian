@@ -18,9 +18,3 @@ urlpatterns = [
     path('dashboard/stats/', dashboard_stats, name='dashboard-stats'),
     path('dashboard/', dashboard_overview, name='dashboard-overview'),
 ]
-
-urlpatterns = [
-    path('', include(router.urls)),
-    path('dashboard/stats/', dashboard_stats, name='dashboard-stats'),
-    path('dashboard/', dashboard_overview, name='dashboard-overview'),
-]

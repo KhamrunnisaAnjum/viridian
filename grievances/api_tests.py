@@ -106,6 +106,25 @@ class CitizenGrievanceAPITests(TestCase):
         other_grievance = self.make_grievance(citizen=self.other)
         self.assertEqual(self.client.post(f"/api/v1/grievances/{other_grievance.pk}/attachments/", {"file": self.png()}, format="multipart").status_code, 404)
 
+    def test_retry_after_rejection_and_assigned_reader(self):
+        from accounts.models import User
+
+        grievance = self.make_grievance()
+        base = f"/api/v1/grievances/{grievance.pk}/attachments/"
+        bad = SimpleUploadedFile("broken.png", b"invalid", content_type="image/png")
+        self.assertEqual(self.client.post(base, {"file": bad}, format="multipart").status_code, 400)
+        self.assertFalse(grievance.attachments.exists())
+        response = self.client.post(base, {"file": self.png()}, format="multipart")
+        self.assertEqual(response.status_code, 201)
+        url = base + str(response.data["id"]) + "/file/"
+        officer = User.objects.create_user(username="reviewer", role=User.Role.OFFICER)
+        self.client.force_authenticate(officer)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        grievance.assigned_officer = officer
+        grievance.save()
+        self.assertTrue(b"".join(self.client.get(url).streaming_content))
+        self.assertEqual(self.client.delete(url).status_code, 403)
+
     def test_pdf_upload_and_category_listing(self):
         grievance = self.make_grievance()
         pdf = SimpleUploadedFile("document.pdf", b"%PDF-1.4\nbody", content_type="application/pdf")
@@ -125,7 +144,8 @@ class CitizenGrievanceAPITests(TestCase):
         download = self.client.get(f"/api/v1/grievances/{grievance.pk}/attachments/{attachment.pk}/file/")
         self.assertEqual(download.status_code, 200)
         self.assertEqual(download["X-Content-Type-Options"], "nosniff")
-        download.close()
+        # Consume Django's streaming wrapper so the test transaction remains open.
+        self.assertTrue(b"".join(download.streaming_content))
         other_grievance = self.make_grievance(citizen=self.other)
         self.assertEqual(self.client.get(f"/api/v1/grievances/{other_grievance.pk}/attachments/{attachment.pk}/file/").status_code, 404)
         with self.captureOnCommitCallbacks(execute=True):

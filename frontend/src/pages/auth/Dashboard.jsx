@@ -146,7 +146,7 @@ function SettingsPage({ session }) {
     </div>
   );
 }
-function Inbox({ source, items, audit }) {
+function Inbox({ role, source, items, audit }) {
   const [q, set] = useState(""),
     [filter, choose] = useState("");
   const matches = items.filter(
@@ -196,6 +196,8 @@ function Inbox({ source, items, audit }) {
                 {n.title}
               </strong>
               <p>{n.message}</p>
+              {n.grievance && <Link to={role === "citizen" ? "/citizen/complaints/" + n.grievance
+                : "?view=" + (role === "admin" ? "queue" : "assigned") + "&case=" + n.grievance}>View complaint →</Link>}
               {!n.read && (
                 <Action
                   op="read"
@@ -345,7 +347,7 @@ export default function Dashboard() {
           ) : view === "settings" ? (
             <SettingsPage session={session} />
           ) : view === "notifications" ? (
-            <Inbox source={notifications} items={items} />
+            <Inbox role={role} source={notifications} items={items} />
           ) : view === "audit" ? (
             <Inbox source={audit} items={audit.data || []} audit />
           ) : view === "assistant" ? (

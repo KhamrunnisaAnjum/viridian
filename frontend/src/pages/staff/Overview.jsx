@@ -14,13 +14,14 @@ import {
 import { useResource, State } from "../../components/desk/Controls";
 import { date } from "../../services/grievances";
 export default function Overview({ light, dim }) {
+  const stats = useResource("stats");
   const source = useResource("queue"),
     rows = source.data;
   const [metric, set] = useState(0);
   const metrics = [
-    ["Resolved", rows?.filter((x) => x.status === "Resolved").length],
+    ["Resolved", stats.data?.status_breakdown.RESOLVED ?? rows?.filter((x) => x.status === "Resolved").length],
     ["Assigned", rows?.filter((x) => x.officer).length],
-    ["Escalated", rows?.filter((x) => x.escalated).length],
+    ["In progress", stats.data?.status_breakdown.IN_PROGRESS ?? rows?.filter((x) => x.status === "In Progress").length],
   ];
   const [label, value] = metrics[metric];
   const percent = !source.ready
@@ -33,12 +34,12 @@ export default function Overview({ light, dim }) {
     .slice(0, 3);
   return (
     <div className="sky-grid">
-      <Link to="/#explore" className="sky-city">
+      <Link to="?view=reports" className="sky-city">
         <span>
-          <MapPin /> Public map · Sample
+          <MapPin /> Complaint locations
         </span>
         <ArrowUpRight />
-        <b>Explore the city</b>
+        <b>View report map</b>
       </Link>
       <section className="sky-gauge">
         <div className="sky-label">
@@ -49,7 +50,7 @@ export default function Overview({ light, dim }) {
           {source.ready && (
             <button
               aria-label="Refresh queue"
-              onClick={source.reload}
+              onClick={() => {source.reload();stats.reload()}}
               disabled={!source.ready || source.loading}
             >
               <RefreshCw />
@@ -138,12 +139,12 @@ export default function Overview({ light, dim }) {
           All grievances
         </span>
         <ArrowUpRight />
-        <b>{rows?.length ?? "—"}</b>
+        <b>{stats.data?.total_grievances ?? rows?.length ?? "—"}</b>
       </Link>
-      <Link className="sky-tile" to="?view=escalations">
+      <Link className="sky-tile" to="?view=queue">
         <span>
           <Flag />
-          Escalations
+          In progress
         </span>
         <ArrowUpRight />
         <b>{metrics[2][1] ?? "—"}</b>

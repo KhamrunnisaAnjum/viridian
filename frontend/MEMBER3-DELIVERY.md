@@ -1,3 +1,5 @@
+> Historical frontend baseline. See [the integration guide](../INTEGRATION.md) for the merged APIs, current setup and remaining dependencies.
+
 # Member 3 delivery · 15 December 2026
 
 Frontend scope only. This is a feature checklist, not a production readiness score. Pending means an interface and interaction exist against a proposed adapter. The actual service, contract reconciliation and live verification remain open. Complete includes prior real citizen testing and code-reviewed existing integrations. The latest isolated browser tests exercise frontend behavior, not server authorization.

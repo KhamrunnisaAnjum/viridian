@@ -1,3 +1,5 @@
+from accounts.models import User
+from grievances.serializers import AttachmentSerializer
 from rest_framework import serializers
 from .models import Department
 from .models import GrievanceHistory
@@ -35,6 +37,16 @@ from grievances.models import Grievance
 
 
 class AdminGrievanceSerializer(serializers.ModelSerializer):
+    activity = serializers.SerializerMethodField()
+
+    def get_activity(self, obj):
+        request = self.context.get('request')
+        if request and request.query_params.get("include_history") == "1":
+            return GrievanceHistorySerializer(obj.history.all(), many=True).data
+        return None
+
+    attachments = AttachmentSerializer(many=True, read_only=True)
+
 
     citizen_name = serializers.CharField(
         source='citizen.get_full_name',
@@ -61,6 +73,7 @@ class AdminGrievanceSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'reference_number',
+            'attachments', 'activity',
             'citizen',
             'citizen_name',
             'title',
@@ -101,13 +114,6 @@ class GrievanceHistorySerializer(serializers.ModelSerializer):
             'previous_status',
             'new_status',
             'remarks',
-            'updated_by',
-            'updated_by_name',
-            'created_at',
-            'id',
-            'previous_status',
-            'new_status',
-            'remarks',
             'resolution_notes',
             'updated_by',
             'updated_by_name',
@@ -131,3 +137,22 @@ class NotificationSerializer(serializers.ModelSerializer):
             'message',
             'created_at',
         ]
+
+class AssignmentSerializer(serializers.Serializer):
+    department = serializers.PrimaryKeyRelatedField(
+        required=False, allow_null=True, queryset=Department.objects.filter(is_active=True)
+    )
+    assigned_officer = serializers.PrimaryKeyRelatedField(
+        required=False, allow_null=True, queryset=User.objects.filter(role=User.Role.OFFICER, is_active=True)
+    )
+
+    def validate(self, data):
+        if not data:
+            raise serializers.ValidationError('Provide a department or officer.')
+        return data
+
+
+class StatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Grievance.Status.choices)
+    remarks = serializers.CharField(required=False, allow_blank=True)
+    resolution_notes = serializers.CharField(required=False, allow_blank=True)

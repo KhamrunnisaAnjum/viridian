@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.conf import settings
 from django.db import transaction
 from django.http import FileResponse
@@ -9,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsCitizen
+from accounts.permissions import IsCitizen, IsOfficer, IsAdmin
 from .file_services import delete_attachment, delete_grievance
 from .models import Attachment, Category, Grievance, GrievanceStatus
 from .pagination import CitizenGrievancePagination
@@ -35,7 +36,23 @@ class CitizenGrievanceViewSet(viewsets.ModelViewSet):
     http_method_names = ("get", "post", "put", "patch", "delete", "head", "options")
 
     def get_queryset(self):
-        return Grievance.objects.filter(citizen=self.request.user).select_related("category").prefetch_related("attachments")
+        qs = Grievance.objects.filter(citizen=self.request.user).select_related(
+            "category", "department"
+        ).prefetch_related("attachments", "history")
+        if self.request.method in ("PUT", "PATCH", "DELETE"):
+            return qs.select_for_update(of=("self",))
+        if self.action == "list":
+            params = self.request.query_params
+            query = params.get("search", "").strip()
+            if query:
+                qs = qs.filter(Q(reference_number__icontains=query) | Q(title__icontains=query))
+            if params.get("category"):
+                qs = qs.filter(category__name=params["category"])
+            if params.get("status"):
+                qs = qs.filter(status=params["status"])
+            if params.get("ordering") == "created_at":
+                return qs.order_by("created_at", "pk")
+        return qs.order_by("-created_at", "-pk")
 
     def perform_create(self, serializer):
         serializer.save(citizen=self.request.user, status=GrievanceStatus.SUBMITTED)
@@ -44,6 +61,7 @@ class CitizenGrievanceViewSet(viewsets.ModelViewSet):
         if grievance.status != GrievanceStatus.SUBMITTED:
             raise Conflict("Only grievances with SUBMITTED status can be changed.")
 
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
         self._ensure_editable(self.get_object())
         return super().update(request, *args, **kwargs)
@@ -52,6 +70,7 @@ class CitizenGrievanceViewSet(viewsets.ModelViewSet):
         self._ensure_editable(self.get_object())
         return super().partial_update(request, *args, **kwargs)
 
+    @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         grievance = self.get_object()
         self._ensure_editable(grievance)
@@ -81,6 +100,11 @@ class CitizenAttachmentUploadView(APIView):
 class CitizenAttachmentDetailView(APIView):
     permission_classes = (IsAuthenticated, IsCitizen)
 
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [(IsCitizen | IsAdmin | IsOfficer)()]
+        return super().get_permissions()
+
     def get_owned(self, request, pk, attachment_id):
         grievance = get_object_or_404(Grievance, pk=pk, citizen=request.user)
         return get_object_or_404(Attachment, pk=attachment_id, grievance=grievance)
@@ -94,7 +118,13 @@ class CitizenAttachmentDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def get(self, request, pk, attachment_id):
-        attachment = self.get_owned(request, pk, attachment_id)
+        from accounts.models import User
+        cases = Grievance.objects.all()
+        if request.user.role == User.Role.OFFICER:
+            cases = cases.filter(assigned_officer=request.user)
+        elif request.user.role != User.Role.ADMIN:
+            cases = cases.filter(citizen=request.user)
+        attachment = get_object_or_404(Attachment, pk=attachment_id, grievance=get_object_or_404(cases, pk=pk))
         response = FileResponse(attachment.file.open("rb"), as_attachment=True, filename=attachment.original_filename or "attachment")
         response["X-Content-Type-Options"] = "nosniff"
         response["Cache-Control"] = "private, no-store"

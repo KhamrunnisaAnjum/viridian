@@ -68,7 +68,7 @@ async function remote(op, input = {}, options = {}) {
     if (op === "page") {
       const data = (
         await api.get(root, {
-          params: { page: input.page, page_size: 10 },
+          params: { page: input.page, page_size: 10, search:input.query, category:input.category, status:input.status?.toUpperCase().replaceAll(" ","_"), ordering:input.sort === "old" ? "created_at" : "-created_at" },
           signal,
         })
       ).data;
@@ -161,7 +161,7 @@ export async function track(reference, session) {
       throw new IssueError(
         "Sign in with the citizen account that submitted this complaint.",
       );
-    const item = (await operation(session, "list")).find(
+    const item = (await operation(session, "page", {page:1, query:reference})).results.find(
       (r) => r.reference === reference,
     );
     if (!item) return null;

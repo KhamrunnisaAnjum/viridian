@@ -37,7 +37,6 @@ export default function Directory({ kind }) {
     ["name", unit ? "Department name" : "Full name"],
     ...(unit
       ? [
-          ["code", "Department code"],
           ["description", "Responsibilities", "area"],
         ]
       : [
@@ -74,7 +73,7 @@ export default function Directory({ kind }) {
           <input
             type="search"
             aria-label="Search directory"
-            placeholder={unit ? "Name or code" : "Name, email or department"}
+            placeholder={unit ? "Department name" : "Name, email or department"}
             value={term}
             onChange={(e) => {
               search(e.target.value);
@@ -187,7 +186,7 @@ export default function Directory({ kind }) {
                 (record.status === "Active" ? ".deactivate" : ".activate")
               }
               record={record}
-              fields={[["reason", "Reason", "area"]]}
+              fields={unit ? [] : [["reason", "Reason", "area"]]}
               done={reload}
             />
             <History events={record.history} />

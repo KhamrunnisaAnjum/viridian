@@ -1,3 +1,5 @@
+import { available } from "../../services/extensions";
+import { labels } from "../../services/contracts";
 import Proof from "./Proof";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -58,6 +60,8 @@ function LocationDetail({ item }) {
 }
 function Actions({ item, officer, done, escalations }) {
   const people = useResource(officer ? "workers" : "officers");
+  const units = useResource(officer ? null : "departments");
+  const live = available("queuePage");
   const person = officer ? "field worker" : "officer";
   const [view, set] = useState(
     escalations ? "Escalation" : officer ? "Progress" : "Assignment",
@@ -72,8 +76,10 @@ function Actions({ item, officer, done, escalations }) {
           "assigneeId",
           "Select " + person,
           people.data?.filter((p) => p.status === "Active") || [],
+          live && !officer,
         ],
-        ["note", "Instructions", "area", true],
+        ...(live ? [["departmentId", "Department", units.data?.filter(d=>d.status==="Active") || [], true]]
+          : [["note", "Instructions", "area", true]]),
       ],
     ],
     [officer ? "Progress" : "Status"]: [
@@ -81,7 +87,7 @@ function Actions({ item, officer, done, escalations }) {
       officer ? "Update progress" : "Change status",
       [
         ["status", "Next status", item?.transitions || []],
-        ["note", "Update", "area"],
+        ["note", live ? "Update visible to citizen" : "Update", "area"],
       ],
     ],
     Remarks: [
@@ -109,7 +115,7 @@ function Actions({ item, officer, done, escalations }) {
             "Submit resolution",
             [
               ["note", "Resolution summary", "area"],
-              ["fileId", "Completion evidence", item?.files || []],
+              ...(live ? [] : [["fileId", "Completion evidence", item?.files || []]]),
             ],
           ],
         }
@@ -144,7 +150,8 @@ function Actions({ item, officer, done, escalations }) {
         ))}
       </div>
       {view === "Assignment" && (
-        <State source={people} label="Available staff" />
+        <> <State source={people} label="Available staff" />
+          {live && !officer && <><State source={units} label="Departments" /><small>Choose an officer, a department or both. Blank fields keep the current assignment.</small></>} </>
       )}
       {view === "Evidence" && item && (
         <div className="ds-comparison">
@@ -187,14 +194,19 @@ function Actions({ item, officer, done, escalations }) {
 export default function Queue({ role, view, initial }) {
   const worker = role === "field-worker",
     officer = role === "officer";
-  const source = useResource(worker ? "tasks" : officer ? "assigned" : "queue");
+  const live = !worker && available("queuePage") && view !== "escalations";
   const [q, search] = useState(""),
     [area, locate] = useState(""),
     [filters, set] = useState({}),
     [id, choose] = useState(initial || null),
     [page, go] = useState(1);
+  const [group, showGroup] = useState("All");
+  const focus = initial && id === initial ? initial : null;
+  const source = useResource(live ? "queuePage" : worker ? "tasks" : officer ? "assigned" : view === "escalations" ? "escalations" : "queue",
+    live ? {page, q, filters, area, group, officer, focus} : {});
+  const categories = useResource(live ? "categories" : null);
   const detail = useRef(null);
-  const data = (source.data || []).filter((x) =>
+  const data = ((live ? source.data?.rows : source.data) || []).filter((x) =>
     view === "escalations"
       ? x.escalated
       : worker
@@ -203,7 +215,7 @@ export default function Queue({ role, view, initial }) {
           : x.status !== "Complete"
         : true,
   );
-  const [group, showGroup] = useState("All");
+
   const groups = worker
     ? ["All", "To visit", "In progress", "Returned", "Pending verification"]
     : ["All", "Active", "Finished"];
@@ -213,7 +225,7 @@ export default function Queue({ role, view, initial }) {
       ? x.status === g
       : ["Resolved", "Rejected", "Closed"].includes(x.status) ===
         (g === "Finished"));
-  const matches = data.filter(
+  const matches = live ? data : data.filter(
     (x) =>
       inGroup(x, group) &&
       [x.title, x.reference, x.officer, x.department]
@@ -231,10 +243,12 @@ export default function Queue({ role, view, initial }) {
       (a, b) =>
         Number(String(b.id) === initial) - Number(String(a.id) === initial),
     );
-  const shown = matches.slice((page - 1) * 10, page * 10);
+  const total = live ? source.data?.count ?? 0 : matches.length;
+  const shown = live ? matches : matches.slice((page - 1) * 10, page * 10);
   const selected =
     shown.find((x) => String(x.id) === String(id)) ??
     (worker || (initial && id === initial) ? null : shown[0]);
+  const history = useResource(live && selected ? "history" : null, {id:selected?.id, refresh:selected?.status});
   useEffect(() => {
     if (
       id != null &&
@@ -261,7 +275,8 @@ export default function Queue({ role, view, initial }) {
       }
     >
       <section>
-        {source.data && (officer || (worker && view !== "history")) && (
+        {live && focus && <button onClick={reset}>Show full queue</button>}
+        {(live || source.data) && (officer || (worker && view !== "history")) && (
           <div className="ds-groups">
             {groups.map((g) => (
               <button
@@ -273,14 +288,14 @@ export default function Queue({ role, view, initial }) {
                   reset();
                 }}
               >
-                {g} <b>{data.filter((x) => inGroup(x, g)).length}</b>
+                {g} {!live && <b>{data.filter((x) => inGroup(x, g)).length}</b>}
               </button>
             ))}
           </div>
         )}
         {source.ready && source.data && !officer && !worker && (
           <p className="ds-total">
-            {matches.length} {worker ? "tasks" : "complaints"}{" "}
+            {total} {worker ? "tasks" : "complaints"}{" "}
             {matches.filter(
               (x) =>
                 x.dueAt &&
@@ -322,7 +337,7 @@ export default function Queue({ role, view, initial }) {
         </div>
         {!worker && (
           <div className="ds-row">
-            {["status", "category", "priority"].map((key) => (
+            {(live ? ["status","category"] : ["status", "category", "priority"]).map((key) => (
               <select
                 key={key}
                 aria-label={"Filter by " + key}
@@ -342,7 +357,9 @@ export default function Queue({ role, view, initial }) {
                     }[key]
                   }
                 </option>
-                {Array.from(
+                {live ? key === "status" ? Object.values(labels).map(v=><option key={v}>{v}</option>)
+                  : categories.data?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)
+                  : Array.from(
                   new Set(data.map((x) => x[key]).filter(Boolean)),
                 ).map((v) => (
                   <option key={v}>{v}</option>
@@ -407,7 +424,7 @@ export default function Queue({ role, view, initial }) {
           </button>
         )}
         <Pages
-          total={matches.length}
+          total={total}
           page={page}
           change={(p) => {
             choose(null);
@@ -468,7 +485,8 @@ export default function Queue({ role, view, initial }) {
         {selected && (
           <>
             <h3>Work history</h3>
-            <History events={selected.history} />
+            {live && <State source={history} label="History" />}
+            <History events={live ? history.data : selected.history} />
           </>
         )}
       </aside>

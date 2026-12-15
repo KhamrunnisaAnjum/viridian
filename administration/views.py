@@ -1,280 +1,138 @@
-from rest_framework import viewsets
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework.filters import SearchFilter
+from datetime import timedelta
 
-from .serializers import DepartmentSerializer
-from accounts.permissions import IsAdmin
-from rest_framework.decorators import api_view, permission_classes
-
-from rest_framework import viewsets
-from rest_framework.filters import SearchFilter, OrderingFilter
-
-from accounts.permissions import IsAdmin
-from grievances.models import Grievance
-from .serializers import AdminGrievanceSerializer
-
-from rest_framework.decorators import action
-from rest_framework import status
-from rest_framework.response import Response
-from accounts.models import User
-
-from .models import Department, GrievanceHistory, Notification
-
-from rest_framework.permissions import IsAuthenticated
-from .serializers import NotificationSerializer
-
-from .serializers import (
-    AdminGrievanceSerializer,
-    GrievanceHistorySerializer,
-)
-
+from django.db import transaction
 from django.db.models import Count
 from django.db.models.functions import TruncDate
 from django.utils import timezone
-from datetime import timedelta
+from rest_framework import viewsets
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.exceptions import ValidationError
+from rest_framework.filters import SearchFilter, OrderingFilter
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from accounts.models import User
+from accounts.permissions import IsAdmin, IsOfficer
 from grievances.models import Grievance
+from grievances.pagination import CitizenGrievancePagination
 from .models import Department, GrievanceHistory, Notification
+from .serializers import (
+    AdminGrievanceSerializer, DepartmentSerializer, GrievanceHistorySerializer,
+    NotificationSerializer, AssignmentSerializer, StatusSerializer,
+)
 
 
 class DepartmentViewSet(viewsets.ModelViewSet):
     queryset = Department.objects.all().order_by('name')
     serializer_class = DepartmentSerializer
     permission_classes = [IsAdmin]
-    queryset = Department.objects.all().order_by('name')
-    serializer_class = DepartmentSerializer
     filter_backends = [SearchFilter]
     search_fields = ['name', 'description']
 
     def get_queryset(self):
-        queryset = Department.objects.all().order_by('name')
-
-        is_active = self.request.query_params.get('is_active')
-
-        if is_active is not None:
-            queryset = queryset.filter(
-                is_active=is_active.lower() == 'true'
-            )
-
-        return queryset
-
-    @action(detail=True, methods=['patch'])
-    def assign(self, request, pk=None):
-        grievance = self.get_object()
-
-        department_id = request.data.get('department')
-        officer_id = request.data.get('assigned_officer')
-
-        if department_id is not None:
-            try:
-                department = Department.objects.get(
-                    id=department_id,
-                    is_active=True
-                )
-                grievance.department = department
-            except Department.DoesNotExist:
-                return Response(
-                    {'error': 'Invalid or inactive department.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-        if officer_id is not None:
-            try:
-                officer = User.objects.get(
-                    id=officer_id,
-                    role=User.Role.OFFICER,
-                    is_active=True
-                )
-                grievance.assigned_officer = officer
-            except User.DoesNotExist:
-                return Response(
-                    {'error': 'Invalid or inactive officer.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-        grievance.save()
-
-        return Response({
-            'message': 'Grievance assignment updated successfully.',
-            'grievance': AdminGrievanceSerializer(grievance).data
-        })
+        queryset = super().get_queryset()
+        active = self.request.query_params.get('is_active')
+        return queryset if active is None else queryset.filter(is_active=active.lower() == 'true')
 
     def perform_destroy(self, instance):
         instance.is_active = False
-        instance.save()
+        instance.save(update_fields=['is_active'])
+
 
 class AdminGrievanceViewSet(viewsets.ReadOnlyModelViewSet):
-
     serializer_class = AdminGrievanceSerializer
-    permission_classes = [IsAdmin]
-
+    permission_classes = [IsAdmin | IsOfficer]
+    pagination_class = CitizenGrievancePagination
     queryset = Grievance.objects.select_related(
-        'citizen',
-        'category',
-        'department',
-        'assigned_officer'
-    ).all().order_by('-created_at')
-
+        'citizen', 'category', 'department', 'assigned_officer'
+    ).prefetch_related('attachments', 'history__updated_by')
     filter_backends = [SearchFilter, OrderingFilter]
-
-    search_fields = [
-        'reference_number',
-        'title',
-        'description',
-        'location',
-    ]
-
+    search_fields = ['reference_number', 'title', 'description', 'location',
+                     'department__name', 'assigned_officer__first_name', 'assigned_officer__last_name']
     ordering_fields = ['created_at', 'updated_at', 'status']
-    ordering = ['-created_at']
+    ordering = ['-created_at', '-pk']
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        qs = super().get_queryset()
+        if self.request.user.role == User.Role.OFFICER:
+            qs = qs.filter(assigned_officer=self.request.user)
+        if self.request.method == 'PATCH':
+            return qs.select_for_update(of=('self',))
+        params = self.request.query_params
+        for key in ('category', 'department', 'assigned_officer'):
+            if params.get(key):
+                if not params[key].isdecimal():
+                    raise ValidationError({key: 'Expected a numeric ID.'})
+                qs = qs.filter(**{key: params[key]})
+        if params.get('area'):
+            qs = qs.filter(location__icontains=params['area'])
+        finished = (Grievance.Status.RESOLVED, Grievance.Status.REJECTED)
+        if params.get('group') == 'Finished':
+            qs = qs.filter(status__in=finished)
+        elif params.get('group') == 'Active':
+            qs = qs.exclude(status__in=finished)
+        if params.get('status'):
+            qs = qs.filter(status=params['status'].upper())
+        return qs
 
-        status = self.request.query_params.get('status')
-        category = self.request.query_params.get('category')
-        department = self.request.query_params.get('department')
-        officer = self.request.query_params.get('assigned_officer')
+    def record(self, case, previous, remarks, resolution=''):
+        case.save()
+        GrievanceHistory.objects.create(
+            grievance=case, previous_status=previous, new_status=case.status,
+            remarks=remarks, resolution_notes=resolution, updated_by=self.request.user,
+        )
+        Notification.objects.create(
+            recipient=case.citizen, grievance=case,
+            message=f'{case.reference_number} · {case.get_status_display()} · {remarks}',
+        )
+        case._prefetched_objects_cache = {}
 
-        if status:
-            queryset = queryset.filter(status=status.upper())
-
-        if category:
-            queryset = queryset.filter(category_id=category)
-
-        if department:
-            queryset = queryset.filter(department_id=department)
-
-        if officer:
-            queryset = queryset.filter(assigned_officer_id=officer)
-
-        return queryset
-
-    @action(detail=True, methods=['patch'])
-
-    @action(detail=True, methods=['patch'])
+    @action(detail=True, methods=['patch'], permission_classes=[IsAdmin])
+    @transaction.atomic
     def assign(self, request, pk=None):
-        grievance = self.get_object()
-
-        department_id = request.data.get('department')
-        officer_id = request.data.get('assigned_officer')
-
-        if department_id is None and officer_id is None:
-            return Response(
-                {'error': 'Provide a department or officer to assign.'},
-                status=status.HTTP_400_BAD_REQUEST
+        case = self.get_object()
+        serializer = AssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if case.status in (Grievance.Status.RESOLVED, Grievance.Status.REJECTED):
+            raise ValidationError('Cannot assign a finished grievance.')
+        previous, old = case.status, case.assigned_officer_id
+        for key, value in serializer.validated_data.items():
+            setattr(case, key, value)
+        if case.status == Grievance.Status.SUBMITTED and (case.department_id or case.assigned_officer_id):
+            case.status = Grievance.Status.ACKNOWLEDGED
+        detail = case.department.name if case.department else 'No department'
+        self.record(case, previous, detail + (' · Officer assigned' if case.assigned_officer_id else ' · Unassigned'))
+        if case.assigned_officer_id and case.assigned_officer_id != old:
+            Notification.objects.create(
+                recipient=case.assigned_officer, grievance=case,
+                message=f'Assigned to you · {case.reference_number}',
             )
+        return Response({'message': 'Assignment updated.', 'grievance': self.get_serializer(case).data})
 
-        if department_id is not None:
-            if department_id == '':
-                grievance.department = None
-            else:
-                department = Department.objects.filter(
-                    pk=department_id,
-                    is_active=True
-                ).first()
-
-                if department is None:
-                    return Response(
-                        {'error': 'Invalid or inactive department.'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-
-                grievance.department = department
-
-        if officer_id is not None:
-            if officer_id == '':
-                grievance.assigned_officer = None
-            else:
-                officer = User.objects.filter(
-                    pk=officer_id,
-                    role=User.Role.OFFICER,
-                    is_active=True
-                ).first()
-
-                if officer is None:
-                    return Response(
-                        {'error': 'Invalid or inactive officer.'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-
-                grievance.assigned_officer = officer
-
-        grievance.save()
-
-        return Response({
-            'message': 'Grievance assigned successfully.',
-            'grievance': AdminGrievanceSerializer(grievance).data
-        })
-@action(detail=True, methods=['patch'])
-def update_status(self, request, pk=None):
-    grievance = self.get_object()
-    resolution_notes = request.data.get('resolution_notes', '')
-
-    new_status = request.data.get('status')
-    remarks = request.data.get('remarks', '')
-
-    valid_statuses = [
-        choice[0] for choice in Grievance.Status.choices
-    ]
-
-    if new_status not in valid_statuses:
-        return Response(
-            {'error': 'Invalid grievance status.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    previous_status = grievance.status
-
-    if new_status == previous_status:
-        return Response(
-            {'error': 'Grievance already has this status.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    grievance.status = new_status
-    grievance.save()
-
-    GrievanceHistory.objects.create(
-    grievance=grievance,
-    previous_status=previous_status,
-    new_status=new_status,
-    remarks=remarks,
-    resolution_notes=resolution_notes,
-    updated_by=request.user,
-    )
-
-    Notification.objects.create(
-        recipient=grievance.citizen,
-        grievance=grievance,
-        message=(
-            f'Your grievance {grievance.reference_number} '
-            f'status has changed from {previous_status} '
-            f'to {new_status}.'
-        )
-    )
-
-    return Response({
-        'message': 'Grievance status updated successfully.',
-        'previous_status': previous_status,
-        'new_status': new_status,
-        'remarks': remarks,
-        'grievance': AdminGrievanceSerializer(grievance).data
-    })
+    @action(detail=True, methods=['patch'])
+    @transaction.atomic
+    def update_status(self, request, pk=None):
+        case = self.get_object()
+        serializer = StatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        previous, new = case.status, data['status']
+        if previous == new:
+            raise ValidationError('Grievance already has this status.')
+        if request.user.role == User.Role.OFFICER and (
+            previous in (Grievance.Status.RESOLVED, Grievance.Status.REJECTED)
+            or new not in (Grievance.Status.IN_PROGRESS, Grievance.Status.RESOLVED)
+        ):
+            raise ValidationError('Officers may progress or resolve active assignments only.')
+        case.status = new
+        remarks = data.get('remarks', '')
+        self.record(case, previous, remarks, data.get('resolution_notes', ''))
+        return Response({'message': 'Status updated.', 'previous_status': previous,
+                         'new_status': new, 'remarks': remarks, 'grievance': self.get_serializer(case).data})
 
     @action(detail=True, methods=['get'])
     def history(self, request, pk=None):
-        grievance = self.get_object()
-
-        history = grievance.history.all()
-
-        serializer = GrievanceHistorySerializer(
-            history,
-            many=True
-        )
-
-        return Response(serializer.data)
+        return Response(GrievanceHistorySerializer(self.get_object().history.all(), many=True).data)
 
 
 @api_view(['GET'])
@@ -327,6 +185,10 @@ def dashboard_stats(request):
 def dashboard_overview(request):
     return Response({
         'message': 'Admin Dashboard API is running.',
+        'officers': [
+            {'id': u.pk, 'name': u.get_full_name() or u.username}
+            for u in User.objects.filter(role=User.Role.OFFICER, is_active=True).order_by('username')
+        ],
         'modules': [
             'Department Management',
             'Grievance Management',

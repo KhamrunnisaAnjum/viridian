@@ -29,6 +29,20 @@ class AttachmentSerializer(serializers.ModelSerializer):
 
 
 class GrievanceSerializer(serializers.ModelSerializer):
+    history = serializers.SerializerMethodField()
+    resolution = serializers.SerializerMethodField()
+    department = serializers.CharField(source="department.name", read_only=True, default=None)
+
+    def get_history(self, obj):
+        return [{"status": entry.new_status, "at": entry.created_at, "note": entry.remarks}
+                for entry in reversed(list(obj.history.all()))]
+
+    def get_resolution(self, obj):
+        if obj.status == Grievance.Status.RESOLVED:
+            latest = next(iter(obj.history.all()), None)
+            return latest.resolution_notes if latest else None
+        return None
+
     category = CategorySerializer(read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
         source="category", queryset=Category.objects.filter(is_active=True), write_only=True, required=False
@@ -39,7 +53,7 @@ class GrievanceSerializer(serializers.ModelSerializer):
         model = Grievance
         fields = (
             "id", "reference_number", "title", "description", "category", "category_id",
-            "location", "latitude", "longitude", "status", "created_at", "updated_at", "attachments",
+            "location", "latitude", "longitude", "status", "created_at", "updated_at", "attachments", "history", "resolution", "department",
         )
         read_only_fields = ("id", "reference_number", "category", "status", "created_at", "updated_at", "attachments")
 

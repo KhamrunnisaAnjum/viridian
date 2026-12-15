@@ -1,6 +1,7 @@
+import { realProviders } from "./administration";
 // Logical operations only. Bind approved API functions here when contracts exist.
 // Tests replace this module in an isolated browser, never through runtime flags.
-export const providers = Object.freeze({});
+export const providers = Object.freeze(realProviders);
 export const available = (name) => typeof providers[name] === "function";
 export function request(name, input = {}, options = {}) {
   if (!available(name))

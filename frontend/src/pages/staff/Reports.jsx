@@ -1,3 +1,5 @@
+import ReportMap from "./ReportMap";
+import { Link } from "react-router-dom";
 import { useState, useCallback } from "react";
 import {
   BarChart,
@@ -166,13 +168,14 @@ export default function Reports({ session, view }) {
             <button onClick={() => exportCSV(rows)}>Download CSV</button>
             <button onClick={() => window.print()}>Print / Save as PDF</button>
           </div>
+          <ReportMap rows={rows} citizen={citizen} />
           <div className="ds-charts">
             <Chart rows={rows} field="status" />
             <Chart rows={rows} field="category" />
           </div>
           {rows.map((x) => (
             <article key={x.id}>
-              <strong>{x.title}</strong> · {x.reference}
+              <Link to={citizen ? "/citizen/complaints/"+x.id : "?view=queue&case="+x.id}><strong>{x.title}</strong></Link> · {x.reference}
               <p>
                 {x.category} · {x.status} · {date(x.created)}
               </p>

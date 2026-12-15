@@ -246,11 +246,11 @@ export function Complaints() {
     [category, filter] = useState(""),
     [status, select] = useState(""),
     [sort, order] = useState("new");
-  const paged = !query && !category && !status && sort === "new";
+  const paged = !session.demo;
   const load = useCallback(
     (signal) =>
-      operation(session, paged ? "page" : "list", { page }, { signal }),
-    [session, paged, page],
+      operation(session, paged ? "page" : "list", { page, query, category, status, sort }, { signal }),
+    [session, paged, page, query, category, status, sort],
   );
   const { loading, error, data: response, reload } = useLoad(load);
   const data = paged

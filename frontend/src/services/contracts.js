@@ -83,7 +83,7 @@ export function decodeReport(row) {
     updated: row.updated_at,
     status: labels[row.status] || row.status,
     version: row.version,
-    history: row.history,
+    history: row.history?.map(h => ({...h, status:labels[h.status] || h.status})),
     resolution: row.resolution,
     feedback: row.feedback,
     department: row.department,

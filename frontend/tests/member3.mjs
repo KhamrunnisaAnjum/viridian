@@ -93,7 +93,7 @@ const server = await createServer({
             JSON.stringify(fixtures) +
             ";" +
             code.replace(
-              "Object.freeze({})",
+              "Object.freeze(realProviders)",
               `Object.freeze({...Object.fromEntries(Object.entries(sample).map(([k,v])=>[k,async()=>v])),...Object.fromEntries(['read','assignOfficer','assignWorker','remark','resolve','review','transition','departments.save','departments.deactivate','escalate','start','complete','progress'].map(k=>[k,async input=>{if(!input.id&&!input.name)throw Error();return {}}])),workPhoto:async (data,options)=>{options.progress(50);return {id:123}}})`,
             )
           );
@@ -346,7 +346,7 @@ try {
       if (r === "ADMIN") {
         await show(".sky-recent strong");
         await shot("overview");
-        await btn("Escalated");
+        await btn("In progress");
         await l(".sky-recent>a").first().click();
       }
       await show(".ds-line");
@@ -413,7 +413,6 @@ try {
         await visit("departments");
         await show(".ds-line");
         await l("[name=name]").fill("Water");
-        await l("[name=code]").fill("WT");
         await l("[name=description]").fill("Water services");
         await l(".ds-primary").first().click();
         await btn("Confirm");
@@ -425,7 +424,6 @@ try {
           await show("aside h2");
           await check(k);
           if (k === "departments") {
-            await l("[name=reason]").fill("Directory update");
             await btn("Deactivate department");
             await btn("Cancel");
           }
