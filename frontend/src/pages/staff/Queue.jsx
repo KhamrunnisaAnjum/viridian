@@ -1,3 +1,4 @@
+import { Layers, Clock3, CircleCheck, ClipboardList, UserRoundPlus, MessageSquare, ShieldCheck, BadgeCheck, ArrowUpRight } from "lucide-react";
 import { available } from "../../services/extensions";
 import { labels } from "../../services/contracts";
 import Proof from "./Proof";
@@ -130,6 +131,7 @@ function Actions({ item, officer, done, escalations }) {
           ],
         }),
   };
+  const tools = { Assignment: UserRoundPlus, Progress: ClipboardList, Remarks: MessageSquare, Evidence: ShieldCheck, Resolution: BadgeCheck, Escalation: ArrowUpRight, Status: Clock3 };
   const [op, title, fields] = actions[view];
   const blocked = !item
     ? "Select an available complaint to make changes."
@@ -139,15 +141,15 @@ function Actions({ item, officer, done, escalations }) {
   return (
     <>
       <div className="ds-tabs">
-        {Object.keys(actions).map((name) => (
+        {Object.keys(actions).map((name) => {const Icon = tools[name]; return (
           <button
             aria-pressed={view === name}
             key={name}
             onClick={() => set(name)}
           >
-            {name}
+            <Icon size={19} />{name}
           </button>
-        ))}
+        )})}
       </div>
       {view === "Assignment" && (
         <> <State source={people} label="Available staff" />
@@ -191,13 +193,13 @@ function Actions({ item, officer, done, escalations }) {
     </>
   );
 }
-export default function Queue({ role, view, initial }) {
+export default function Queue({ role, view, initial, initialStatus }) {
   const worker = role === "field-worker",
     officer = role === "officer";
   const live = !worker && available("queuePage") && view !== "escalations";
   const [q, search] = useState(""),
     [area, locate] = useState(""),
-    [filters, set] = useState({}),
+    [filters, set] = useState(initialStatus === "IN_PROGRESS" ? {status:"In Progress"} : {}),
     [id, choose] = useState(initial || null),
     [page, go] = useState(1);
   const [group, showGroup] = useState("All");
@@ -288,7 +290,7 @@ export default function Queue({ role, view, initial }) {
                   reset();
                 }}
               >
-                {g} {!live && <b>{data.filter((x) => inGroup(x, g)).length}</b>}
+                {officer && (g === "All" ? <Layers/> : g === "Active" ? <Clock3/> : <CircleCheck/>)}{g} {!live && <b>{data.filter((x) => inGroup(x, g)).length}</b>}
               </button>
             ))}
           </div>
@@ -373,6 +375,7 @@ export default function Queue({ role, view, initial }) {
           label={worker ? "Tasks" : "Grievances"}
           empty={!shown.length && "No matching records."}
         />
+        {officer && <h3>Assigned complaints {source.data && "· " + total}</h3>}
         {shown.map((x) => (
           <button
             key={x.id}
@@ -450,6 +453,7 @@ export default function Queue({ role, view, initial }) {
             >
               ↑ Back to list
             </button>
+            {officer && <div className="case-watercolor"><span>{selected.category}</span></div>}
             <small>
               {selected.reference} · {selected.status}
             </small>

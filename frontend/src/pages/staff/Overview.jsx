@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
-  Sun,
+  Activity,
   Layers,
-  Flag,
+  Clock3,
   MapPin,
   ClipboardList,
   ChevronRight,
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useResource, State } from "../../components/desk/Controls";
 import { date } from "../../services/grievances";
-export default function Overview({ light, dim }) {
+export default function Overview() {
   const stats = useResource("stats");
   const source = useResource("queue"),
     rows = source.data;
@@ -25,7 +25,7 @@ export default function Overview({ light, dim }) {
   ];
   const [label, value] = metrics[metric];
   const percent = !source.ready
-    ? light
+    ? null
     : rows?.length
       ? Math.round((value / rows.length) * 100)
       : null;
@@ -39,13 +39,13 @@ export default function Overview({ light, dim }) {
           <MapPin /> Complaint locations
         </span>
         <ArrowUpRight />
-        <b>View report map</b>
+        <b>Explore the city</b><small>View report map ↗</small>
       </Link>
       <section className="sky-gauge">
         <div className="sky-label">
           <span>
             <Layers />
-            {source.ready ? "Queue overview" : "Scene lighting"}
+            Complaint status
           </span>
           {source.ready && (
             <button
@@ -70,7 +70,7 @@ export default function Overview({ light, dim }) {
               cy="100"
               r="91"
               fill="none"
-              stroke="#ffffff25"
+              stroke="#ffffff32"
               strokeWidth="12"
             />
             <circle
@@ -89,25 +89,11 @@ export default function Overview({ light, dim }) {
           </svg>
           <div aria-live="polite">
             <strong>{percent == null ? "—" : percent + "%"}</strong>
-            <small>{source.ready ? label : "Brightness"}</small>
+            <small>{source.ready ? label : "Status"}</small>
           </div>
         </div>
         <div className="sky-metrics">
-          {!source.ready
-            ? [
-                ["Dusk", 22],
-                ["Warm", 72],
-                ["Bright", 100],
-              ].map(([name, n]) => (
-                <button
-                  key={name}
-                  aria-pressed={light === n}
-                  onClick={() => dim(n)}
-                >
-                  {name}
-                </button>
-              ))
-            : metrics.map(([m], i) => (
+          {metrics.map(([m], i) => (
                 <button
                   key={m}
                   aria-pressed={i === metric}
@@ -118,21 +104,9 @@ export default function Overview({ light, dim }) {
               ))}
         </div>
       </section>
-      <section className="sky-light">
-        <div className="sky-label">
-          <span>
-            <Sun />
-            Scene brightness
-          </span>
-          {light}%
-        </div>
-        <input
-          aria-label="Scene brightness"
-          type="range"
-          value={light}
-          onChange={(e) => dim(+e.target.value)}
-        />
-      </section>
+      <Link className="sky-light" to="?view=analytics">
+        <Activity /> View analytics <ChevronRight />
+      </Link>
       <Link className="sky-tile sky-mint" to="?view=queue">
         <span>
           <ClipboardList />
@@ -141,9 +115,9 @@ export default function Overview({ light, dim }) {
         <ArrowUpRight />
         <b>{stats.data?.total_grievances ?? rows?.length ?? "—"}</b>
       </Link>
-      <Link className="sky-tile" to="?view=queue">
+      <Link className="sky-tile" to="?view=queue&status=IN_PROGRESS">
         <span>
-          <Flag />
+          <Clock3 />
           In progress
         </span>
         <ArrowUpRight />

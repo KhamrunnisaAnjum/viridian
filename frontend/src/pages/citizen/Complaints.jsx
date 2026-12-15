@@ -492,7 +492,11 @@ export function Complaint() {
       <p className="multiline">{item.description}</p>
       {item.location && (
         <p>
-          {address(item.location)} {item.location.lat} {item.location.lng}
+          {address(item.location)}
+            {coords(item.location) && <><br /><a className="cw-link" target="_blank" rel="noreferrer"
+              href={"https://www.openstreetmap.org/?mlat="+item.location.lat+"&mlon="+item.location.lng+"#map=13/"+item.location.lat+"/"+item.location.lng}>
+              View saved pin · {item.location.lat}, {item.location.lng} ↗
+            </a></>}
         </p>
       )}
       {!!item.files?.length && <FileList files={item.files} />}

@@ -65,13 +65,28 @@ try {
     await page.evaluate(() =>
       sessionStorage.setItem("viridian.demoRole", "admin"),
     );
+    await page.goto(origin + "/");
+    await page.locator('a[href="/report"]:visible').first().click();
+    await page.waitForSelector("#category");
+    assert.equal(new URL(page.url()).pathname, "/report");
+    await page.selectOption("#category", { label:"Roads" });
+    await page.fill("#title","Damaged crossing");
+    await page.fill("#description","Uneven road surface near the crossing.");
+    await page.click(".cw-buttons [type=submit]");
+    await page.waitForSelector("#email");
+    assert.equal(new URL(page.url()).searchParams.get("next"),"/report");
+    await page.goBack();
+    await page.waitForSelector("#title");
+    assert.equal(await page.inputValue("#title"), "Damaged crossing");
     for (const path of [
       "admin/dashboard",
       "officer/dashboard",
       "field-worker/dashboard",
       "citizen/dashboard",
       "account",
-      "report",
+      "report?edit=1",
+      "report?draft=1",
+      "report/success",
     ]) {
       await page.goto(origin + "/" + path);
       await page.waitForSelector("#email");

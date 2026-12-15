@@ -53,6 +53,13 @@ export default function Location({ form, change, errors }) {
     cancel();
     setNote("");
     setResults([]);
+    const moved = ["city", "state", "street", "pin", "landmark"].some(
+      key => key in patch && form.location[key]?.trim() && patch[key] !== form.location[key]
+    );
+    if (moved && !("lat" in patch) && coords(form.location)) {
+      patch = { ...patch, lat:"", lng:"" };
+      setNote("Address changed. Select a new pin if needed.");
+    }
     change({ location: { ...form.location, ...patch } });
   }
   function pick({ lat, lng }, extra = {}) {
@@ -90,15 +97,15 @@ export default function Location({ form, change, errors }) {
     pick(
       { lat: result.lat, lng: result.lon },
       {
-        state: a.state || form.location.state,
+        state: a.state || "",
         city:
-          a.city || a.town || a.village || a.municipality || form.location.city,
+          a.city || a.town || a.village || a.municipality || a.county || "",
         street:
           [a.house_number, a.road].filter(Boolean).join(" ") ||
-          form.location.street ||
+          result.name ||
           result.display_name.slice(0, 255),
-        landmark: form.location.landmark,
-        pin: a.postcode || form.location.pin,
+        landmark: "",
+        pin: /^\d{6}$/.test(a.postcode) ? a.postcode : "",
       },
     );
     setNote("Pin placed. Check that it matches the issue location.");
@@ -106,7 +113,7 @@ export default function Location({ form, change, errors }) {
   async function search() {
     cancel();
     setResults([]);
-    const text = query.trim() || address(form.location);
+    const text = query.trim();
     if (!text) return setNote("Enter an address to search.");
     const request = (pending.current = new AbortController());
     setNote("Searching…");
@@ -121,7 +128,7 @@ export default function Location({ form, change, errors }) {
             lng: String(match.lon ?? ""),
           }),
       );
-      if (valid.length === 1) return selectAddress(valid[0]);
+
       setResults(valid);
       setNote(
         valid.length
@@ -147,7 +154,7 @@ export default function Location({ form, change, errors }) {
           <input
             type="search"
             aria-label="Search address"
-            placeholder="Search an address"
+            placeholder="Public landmark, town, state"
             value={query}
             onChange={(e) => {
               cancel();
@@ -173,6 +180,10 @@ export default function Location({ form, change, errors }) {
           landmark, use your current location, or select a pin if the map loads.
         </p>
       )}
+      {import.meta.env.VITE_GEOCODER_URL && <p className="cw-note">
+        Find on map sends your search to the location provider. Use public places only.
+        {" "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+      </p>}
       {note && <p role="status">{note}</p>}
       {results.map((r) => (
         <button

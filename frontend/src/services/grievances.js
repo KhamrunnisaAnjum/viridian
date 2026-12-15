@@ -234,6 +234,8 @@ export async function track(reference, session) {
     comparison: publicEvidence,
   };
 }
+const placeCache = new Map();
+let lastSearch = 0;
 export async function geocode(query, signal) {
   const url = import.meta.env.VITE_GEOCODER_URL;
   if (!url)
@@ -247,12 +249,21 @@ export async function geocode(query, signal) {
   provider.searchParams.set("q", query);
   provider.searchParams.set("addressdetails", "1");
   provider.searchParams.set("limit", "5");
+  const key = provider.href;
+  const cached = placeCache.get(key);
+  if (cached) return cached;
+  const now = Date.now();
+  if (now - lastSearch < 1100) throw new IssueError("Wait a moment before another search.");
+  lastSearch = now;
   const res = await fetch(provider, {
     signal,
-    referrerPolicy: "no-referrer",
+    referrerPolicy: "origin",
     credentials: "omit",
   });
   if (!res.ok)
     throw new IssueError("Search failed. Enter the address manually.");
-  return res.json();
+  const result = await res.json();
+  if (placeCache.size >= 30) placeCache.delete(placeCache.keys().next().value);
+  placeCache.set(key, result);
+  return result;
 }

@@ -1,6 +1,6 @@
 import Overview from "../staff/Overview";
 import { LayoutGrid, CircleHelp } from "lucide-react";
-import "../../styles/spatial.css";
+
 import { lazy, Suspense, useLayoutEffect, useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -29,6 +29,7 @@ import {
 import Queue from "../staff/Queue";
 import Directory from "../staff/Directory";
 import "../../styles/desk.css";
+import "../../styles/workspace.css";
 const Reports = lazy(() => import("../staff/Reports"));
 const options = {
   overview: ["Overview", LayoutGrid],
@@ -220,8 +221,8 @@ export default function Dashboard() {
     : role === "citizen"
       ? "settings"
       : links[0];
-  const admin = role === "admin";
-  const [light, dim] = useState(72);
+
+
   const title = options[view][0],
     main = useRef();
   const notifications = useResource("notifications"),
@@ -246,46 +247,14 @@ export default function Dashboard() {
   return (
     <div
       className={"desk desk-" + role}
-      data-scene={admin ? view : undefined}
-      style={admin ? { "--sun": 0.28 + light / 100 } : undefined}
-      onPointerMove={
-        admin
-          ? (e) => {
-              if (e.pointerType === "mouse") {
-                e.currentTarget.style.setProperty(
-                  "--dx",
-                  (e.clientX / window.innerWidth - 0.5) * 18 + "px",
-                );
-                e.currentTarget.style.setProperty(
-                  "--dy",
-                  (e.clientY / window.innerHeight - 0.5) * 14 + "px",
-                );
-              }
-            }
-          : undefined
-      }
     >
-      {admin && <div className="sky-back" />}
       <header>
         <Link to="/" className="ds-logo">
           <img src="/mark.svg" alt="" width="25" height="25" />
           Viridian
         </Link>
         <span>{roles[role].label}</span>
-        {admin && (
-          <div className="sky-tabs">
-            {["overview", "queue", "analytics", "reports"].map((k) => (
-              <Link
-                key={k}
-                to={"?view=" + k}
-                aria-current={view === k ? "page" : undefined}
-                onClick={() => toggle(false)}
-              >
-                {options[k][0]}
-              </Link>
-            ))}
-          </div>
-        )}
+
         <button
           className="ds-menu"
           aria-expanded={open}
@@ -336,9 +305,12 @@ export default function Dashboard() {
           </Link>
         </nav>
         <main key={view} tabIndex={-1} ref={main}>
-          <h1>{view === "overview" ? "Service overview" : title}</h1>
+          <div className="workspace-heading">
+            <h1>{view === "overview" ? "Service overview" : view === "assigned" ? "My assignments" : title}</h1>
+            <span>{new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</span>
+          </div>
           {view === "overview" ? (
-            <Overview light={light} dim={dim} />
+            <Overview />
           ) : ["departments", "users", "officers", "workers"].includes(view) ? (
             <Directory kind={view} />
           ) : view === "settings" ? (
@@ -352,7 +324,7 @@ export default function Dashboard() {
               <Reports view={view} session={session} />
             </Suspense>
           ) : (
-            <Queue role={role} view={view} initial={params.get("case")} />
+            <Queue key={params.toString()} initialStatus={params.get("status")} role={role} view={view} initial={params.get("case")} />
           )}
         </main>
       </div>

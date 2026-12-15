@@ -1,7 +1,7 @@
 import Recovery from "../pages/auth/Recovery";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Home from "../pages/public/Home";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 const Entry = lazy(() => import("../pages/public/Entry"));
 import About from "../pages/public/About";
 import Help from "../pages/public/Help";
@@ -22,7 +22,13 @@ import ProtectedRoute from "./ProtectedRoute";
 import RoleBasedRoute from "./RoleBasedRoute";
 
 export default function AppRoutes() {
-  const { hash, search } = useLocation();
+  const { pathname, hash, search } = useLocation();
+  // Keep unfinished details in memory only during the report → account handoff.
+  const [pending, setPending] = useState(null);
+  const continuing = pathname === "/report" && !search ||
+    (["/signin", "/register", "/verify-email"].includes(pathname) &&
+      new URLSearchParams(search).get("next") === "/report");
+  if (pending && !continuing) setPending(null);
   return (
     <Routes>
       <Route element={<AuthLayout />}>
@@ -57,7 +63,7 @@ export default function AppRoutes() {
                 </p>
               }
             >
-              <Entry />
+              <Entry pending={pending} setPending={setPending} />
             </Suspense>
           }
         />

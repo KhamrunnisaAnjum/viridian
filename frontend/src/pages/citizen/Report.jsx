@@ -127,16 +127,24 @@ function Review({ data, go }) {
     </div>
   );
 }
-function ReportForm({ initial, choices }) {
+// The categories API requires a token. Reconcile the public choices after login.
+const publicChoices = ["Roads", "Water", "Electricity", "Sanitation", "Drainage", "Streetlights", "Other"]
+  .map(name => ({ name }));
+
+export function StartReport({ pending, setPending }) {
+  return <ReportForm guest choices={publicChoices} pending={pending} setPending={setPending} />;
+}
+
+function ReportForm({ initial, choices, guest = false, pending, setPending }) {
   const { session } = useAuth();
   const { category, choose } = useContext(Category);
   const [data, setData] = useState(
     () =>
       initial || {
         id: crypto.randomUUID(),
-        category: matchCategory(category, choices)?.name || "",
-        title: "",
-        description: "",
+        category: matchCategory(pending?.category || category, choices)?.name || "",
+        title: pending?.title || "",
+        description: pending?.description || "",
         files: [],
         location: {},
       },
@@ -145,10 +153,13 @@ function ReportForm({ initial, choices }) {
   const editing = !!initial?.reference;
   const demo = isDemo(session);
   const [step, setStep] = useState(
-    initial?.draft ? Math.min(initial.step || 0, 2) : 0,
+    initial?.draft ? Math.min(initial.step || 0, 2) : pending && !guest && data.category ? 1 : 0,
   );
   const [errors, setErrors] = useState({});
-  const [dirty, setDirty] = useState(false),
+  useEffect(() => {
+    if (pending && !guest) setPending(null);
+  }, [pending, guest, setPending]);
+  const [dirty, setDirty] = useState(Boolean(pending)),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
   const [agree, setAgree] = useState(false);
@@ -210,6 +221,14 @@ function ReportForm({ initial, choices }) {
   }
   async function act(save) {
     if (locked.current || busy || leaving.current) return;
+    if (guest) {
+      if (!check(0)) return;
+      const { category, title, description } = data;
+      leaving.current = true;
+      setPending({ category, title, description });
+      navigate("/signin?next=%2Freport");
+      return;
+    }
     if (
       save &&
       !data.draft &&
@@ -357,6 +376,7 @@ function ReportForm({ initial, choices }) {
       >
         <fieldset disabled={busy}>
           <Progress step={step} go={go} />
+          {guest && <p className="cw-note">Start with the issue details. Sign in or create a citizen account next to add evidence and submit. Keep this tab open.</p>}
           <div className="cw-step" key={step}>
             {step === 0 ? (
               <Details
@@ -415,7 +435,7 @@ function ReportForm({ initial, choices }) {
                 Back
               </button>
             )}
-            {!editing && (
+            {!guest && !editing && (
               <button
                 type="button"
                 className="cw-save"
@@ -426,7 +446,7 @@ function ReportForm({ initial, choices }) {
               </button>
             )}
             <button className="action action-primary" type="submit">
-              {step < 3
+              {guest ? "Sign in to continue" : step < 3
                 ? "Continue"
                 : editing
                   ? "Save changes"
@@ -441,7 +461,7 @@ function ReportForm({ initial, choices }) {
       </form>
       <div className="cw-bottom">
         {demo && <span>Local demo · Use sample data only</span>}
-        <Link to="/citizen/complaints">My complaints</Link>
+        {!guest && <Link to="/citizen/complaints">My complaints</Link>}
       </div>
       {blocker.state === "blocked" && (
         <LeavePrompt blocker={blocker} busy={busy} />
@@ -478,7 +498,7 @@ function LeavePrompt({ blocker, busy }) {
     </dialog>
   );
 }
-export function Report() {
+export function Report({ pending, setPending }) {
   const [params] = useSearchParams();
   const id = params.get("draft") || params.get("edit");
   const { session } = useAuth();
@@ -505,7 +525,7 @@ export function Report() {
         <button onClick={() => location.reload()}>Retry</button>
       </p>
     );
-  if (!id) return <ReportForm choices={choices} />;
+  if (!id) return <ReportForm choices={choices} pending={pending} setPending={setPending} />;
   return (
     <Resume choices={choices} load={load} editing={!!params.get("edit")} />
   );

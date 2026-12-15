@@ -1,9 +1,9 @@
 import Drafts from "./Drafts";
 import { useResource } from "../../components/desk/Controls";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { createElement, useEffect, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ArrowRight,
+  ArrowRight, Bell, Settings2, ChartColumn, ChevronLeft, ArrowUpRight,
   ChevronDown,
   ChevronRight,
   CircleCheck,
@@ -20,6 +20,11 @@ import { useAuth } from "../../context/AuthContext";
 import { date, operation, verification } from "../../services/grievances";
 import { useLoad } from "./Fields";
 import "../../styles/citizen-home.css";
+import "../../styles/resident.css";
+import town from "../../assets/images/town.png";
+import river from "../../assets/images/river.webp";
+import hills from "../../assets/images/hills.png";
+import coast from "../../assets/images/coast.webp";
 
 const complaints = "/citizen/complaints";
 const map = "/#explore";
@@ -140,9 +145,50 @@ function ReportRow({ item }) {
   );
 }
 
+function ReportImage({ session, item }) {
+  const [photo, display] = useState(null);
+  const image = item?.files?.find(file => /^image\/(jpeg|png|webp)$/.test(file.type));
+  const id = item?.id, remoteId = image?.remoteId;
+  useEffect(() => {
+    if (!remoteId) return;
+    const controller = new AbortController();
+    let url;
+    operation(session,"download",{id,remoteId},{signal:controller.signal}).then(blob => {
+      if (controller.signal.aborted || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return;
+      url = URL.createObjectURL(blob);
+      display(url);
+    }).catch(()=>{ /* The watercolour remains available offline. */ });
+    return () => {controller.abort(); if (url) URL.revokeObjectURL(url);};
+  },[session,id,remoteId]);
+  return <img src={photo || town} alt={photo ? "Photo attached to your complaint" : ""} onError={()=>display(null)} />;
+}
+
+function Featured({ records, session }) {
+  const [index, set] = useState(0);
+  const item = records[index % records.length];
+  return (
+    <aside className="resident-feature" aria-label="Recent complaints">
+      <ReportImage key={item?.id} session={session} item={item} />
+      <div className="resident-tag">{item ? "Latest reports" : "Your neighbourhood"}</div>
+      <div className="resident-caption" aria-live="polite">
+        {item && <Badge status={item.status} />}
+        <h2>{item?.title || "A better city starts with you."}</h2>
+        <p>{item ? [item.category, date(item.updated || item.created)].join(" · ") : "Add a location and a photo to help the right team find the issue."}</p>
+        <div>
+          <Link to={item ? complaints+"/"+item.id : "/report"}>{item ? "View complaint" : "Report an issue"} <ArrowUpRight /></Link>
+          {records.length > 1 && <>
+            <button aria-label="Previous complaint" onClick={()=>set((index+records.length-1)%records.length)}><ChevronLeft/></button>
+            <button aria-label="Next complaint" onClick={()=>set((index+1)%records.length)}><ChevronRight/></button>
+          </>}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
 function MyComplaints({ session }) {
   const [query, setQuery] = useState("");
-  const [view, setView] = useState("active");
+  const [view, setView] = useState("all");
   const load = useCallback(
     (signal) => operation(session, "list", {}, { signal }),
     [session],
@@ -182,10 +228,20 @@ function MyComplaints({ session }) {
     );
   const shown = rows.slice(0, 6);
   return (
+    <div className="resident-columns">
+      <div>
+        <nav className="resident-cards" aria-label="Quick actions">
+          {[[river, "New report", "/report", Plus], [hills, "Track issue", "/track", Search],
+          [coast, "Explore", map, MapPinned], [town, "My reports", "/account?view=reports", ChartColumn]].map(([image,label,path,Icon])=>(
+            <Link key={label} to={path}>
+              <img src={image} alt=""/>{createElement(Icon)}<span>{label} <ArrowUpRight/></span>
+            </Link>
+          ))}
+        </nav>
     <section className="ch-panel" aria-labelledby="mine-title">
       <div className="ch-panel-head">
         <div>
-          <h2 id="mine-title">My complaints</h2>
+          <h2 id="mine-title">Complaint history</h2>
           <p className="ch-summary" role="status" aria-atomic="true">
             {loading
               ? "Loading your complaints"
@@ -290,6 +346,10 @@ function MyComplaints({ session }) {
         )}
       </div>
     </section>
+    <Drafts session={session} />
+    </div>
+    <Featured session={session} records={data.filter(r=>!r.draft).slice(0,6)} />
+    </div>
   );
 }
 
@@ -385,31 +445,26 @@ export default function CitizenHome() {
               {session.name ? ", " + session.name.split(" ")[0] : ""}
             </p>
             <h1>My complaints</h1>
-            <p className="ch-sub">
-              See what you reported, what changed, and what needs your
-              attention.
-            </p>
+
           </div>
           <div className="ch-intro-actions">
             <Link className="action action-primary" to="/report">
               <Plus aria-hidden="true" />
               Report an issue
             </Link>
-            <Link className="action action-secondary" to="/track">
-              <Search aria-hidden="true" />
-              Track a reference
-            </Link>
+
           </div>
         </div>
+        <div className="resident-shell">
         <nav aria-label="My tools" className="ch-tools">
-          <Link to="/account?view=notifications">
-            Notifications {unread > 0 ? "(" + unread + ")" : ""}
-          </Link>
-          <Link to="/account?view=reports">My reports</Link>
-          <Link to="/account?view=settings">Profile & settings</Link>
+          {[[Bell,"Notifications","notifications"],[ChartColumn,"My reports","reports"],[Settings2,"Profile & settings","settings"]].map(([Icon,label,view])=>(
+            <Link key={view} aria-label={label} title={label} to={"/account?view="+view}>
+              {createElement(Icon)}{view==="notifications" && unread>0 && <b>{unread}</b>}
+            </Link>
+          ))}
         </nav>
         <MyComplaints session={session} />
-        <Drafts session={session} />
+        </div>
         <p className="ch-footnote">
           <MapPinned aria-hidden="true" />
           <Link to={map}>Explore community issues on the public map</Link>
