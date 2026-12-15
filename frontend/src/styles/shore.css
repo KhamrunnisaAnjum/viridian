@@ -22,7 +22,7 @@
 }
 .meadow h3 {
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: var(--ui-emphasis);
   letter-spacing: -0.02em;
   margin: 6px 0 15px;
 }
@@ -92,8 +92,8 @@
   mask-image: linear-gradient(transparent 1%, black 24%);
 }
 .meadow-view text {
-  font: 600 163px var(--sans);
-  letter-spacing: -0.06em;
+  font: var(--ui-medium) 163px var(--sans);
+  letter-spacing: -0.04em;
   fill: white;
 }
 @media (prefers-reduced-motion: no-preference) {

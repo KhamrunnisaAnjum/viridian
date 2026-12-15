@@ -17,7 +17,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-weight: 600;
+  font-weight: var(--ui-medium);
   font-size: 14px;
   color: var(--brand);
 }
@@ -86,7 +86,7 @@
   background: linear-gradient(transparent 25%, #041814dc);
 }
 .issue-card span {
-  font: 500 clamp(26px, 3.5vw, 62px)/1 var(--display);
+  font: var(--ui-display) clamp(26px, 3.5vw, 62px)/1 var(--display);
   letter-spacing: -0.035em;
 }
 .issue-card svg {

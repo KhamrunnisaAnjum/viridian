@@ -40,7 +40,7 @@ export default function Repair() {
     position.set(event.currentTarget.valueAsNumber);
   }
   return (
-    <section className="repair" id="repair">
+    <section className="repair" id="repair" tabIndex={-1}>
       <div className="wrap repair-copy">
         <div>
           <p className="eyebrow">

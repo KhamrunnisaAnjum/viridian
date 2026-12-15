@@ -1,16 +1,18 @@
 import { useState, useMemo, lazy, Suspense } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { town, issues, categories, statuses } from "../../data/demo";
 import { Field, Surface } from "../common/Civic";
 import IssuePanel from "./IssuePanel";
 import "../../styles/issue-map.css";
 const MapView = lazy(() => import("./MapView"));
-export default function Explore({ reference }) {
-  const featured = issues.find((issue) => issue.id === reference);
-
-  const [query, search] = useState(""),
-    [cat, filter] = useState(""),
-    [status, change] = useState(""),
-    [selected, pick] = useState(featured ?? null);
+export default function Explore() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const reference = params.get("issue");
+  const query = params.get("area") || "";
+  const cat = categories.find((c) => c === params.get("category")) || "";
+  const status = statuses.find((s) => s === params.get("status")) || "";
   const [preview, highlight] = useState(null);
   const matches = useMemo(() => {
     const results = issues.filter(
@@ -21,15 +23,36 @@ export default function Explore({ reference }) {
         (!cat || cat === i.category) &&
         (!status || status === i.status),
     );
-    return featured && results.includes(featured)
-      ? [featured, ...results.filter((i) => i !== featured)]
-      : results;
-  }, [cat, query, status, featured]);
+    return results;
+  }, [cat, query, status]);
+  const selected = matches.find((issue) => issue.id === reference) ?? null;
+
+  function update(changes, replace = false) {
+    const next = new URLSearchParams(location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    highlight(null);
+    navigate(
+      { search: next.toString(), hash: "#explore" },
+      {
+        replace,
+        state: { mapUpdate: true },
+      },
+    );
+  }
+  function pick(issue) {
+    if ((issue?.id ?? null) !== reference) update({ issue: issue?.id });
+  }
+  function setFilter(key, value) {
+    update(
+      { issue: null, [key]: value },
+      !reference && location.state?.mapUpdate && key === "area" && !!query,
+    );
+  }
   function clear() {
-    pick(null);
-    search("");
-    filter("");
-    change("");
+    update({ issue: null, area: null, category: null, status: null });
   }
   return (
     <section className="atlas" id="explore" tabIndex={-1}>
@@ -38,24 +61,24 @@ export default function Explore({ reference }) {
         <h2>
           Explore the <em>issue map</em>
         </h2>
-        <div className="filters" onChange={() => pick(null)}>
+        <div className="filters">
           <Field label="Search by area">
             <input
               type="search"
               placeholder="Try Main Road"
               value={query}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => setFilter("area", e.target.value)}
             />
           </Field>
           {[
-            [cat, filter, categories, "Category", "categories"],
-            [status, change, statuses, "Status", "statuses"],
-          ].map(([value, set, options, label, name]) => (
+            [cat, "category", categories, "Category", "categories"],
+            [status, "status", statuses, "Status", "statuses"],
+          ].map(([value, key, options, label, name]) => (
             <Field label={label} key={name}>
               <select
                 aria-label={"Filter by " + name}
                 value={value}
-                onChange={(e) => set(e.target.value)}
+                onChange={(e) => setFilter(key, e.target.value)}
               >
                 <option value="">All {name}</option>
                 {options.map((o) => (
@@ -69,6 +92,9 @@ export default function Explore({ reference }) {
           </button>
         </div>
         <p className="count" role="status">
+          {reference !== null &&
+            !selected &&
+            "Reference not found in these results. "}
           {matches.length} sample {matches.length === 1 ? "issue" : "issues"}{" "}
           &middot; Demo location: {town.name}
         </p>

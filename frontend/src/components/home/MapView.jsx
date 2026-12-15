@@ -64,7 +64,15 @@ function Points({ matches, selected, pick, preview, reset }) {
         icon={icons[index][Number(active)]}
         zIndexOffset={active ? 1000 : 0}
         title={index + 1 + ". " + issue.title + " · " + issue.area}
-        eventHandlers={{ click: () => pick(issue) }}
+        eventHandlers={{
+          click: () => pick(issue),
+          keydown: ({ originalEvent: event }) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) pick(issue);
+          },
+        }}
       >
         {selected === issue && (
           <Tooltip permanent direction="top" className="street-label">

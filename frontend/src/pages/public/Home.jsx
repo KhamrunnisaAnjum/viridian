@@ -1,14 +1,11 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
-import { useLocation } from "react-router-dom";
 import Hero from "../../components/home/Hero";
 import LocalIssues from "../../components/home/LocalIssues";
 import Journey, { Progress } from "../../components/home/Journey";
 import Explore from "../../components/home/Explore";
 import "../../styles/landing.css";
 export default function Home() {
-  const location = useLocation();
-  const reference = new URLSearchParams(location.search).get("issue");
   useEffect(() => {
     const media = window.matchMedia(
       "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
@@ -48,7 +45,7 @@ export default function Home() {
     <>
       <Hero />
       <Progress />
-      <Explore key={reference ? location.key : "map"} reference={reference} />
+      <Explore />
       <LocalIssues />
       <Journey />
     </>

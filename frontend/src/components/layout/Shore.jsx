@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowUp, MapPinned, Search, CircleHelp } from "lucide-react";
+import { roles, useAuth } from "../../context/AuthContext";
 import hills from "../../assets/images/hills.png";
 import "../../styles/shore.css";
 
@@ -30,6 +31,7 @@ const groups = [
 ];
 
 export default function Shore({ nav }) {
+  const { session } = useAuth();
   function back() {
     document.querySelector("main").focus({ preventScroll: true });
     window.scrollTo({
@@ -86,8 +88,15 @@ export default function Shore({ nav }) {
           <div key={name}>
             <h3>{name}</h3>
             {links.map(([label, path]) => (
-              <Link key={path} to={path}>
-                {label}
+              <Link
+                key={path}
+                to={
+                  session && path === "/signin"
+                    ? roles[session.role].path
+                    : path
+                }
+              >
+                {session && path === "/signin" ? "My dashboard" : label}
               </Link>
             ))}
           </div>

@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { Link, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { roles, useAuth } from "../../context/AuthContext";
 import Shore from "./Shore";
 import Report from "../common/Report";
 const links = [
@@ -17,7 +18,68 @@ function Logo() {
     </Link>
   );
 }
-export default function Shell({ children }) {
+const siteTitle = document.title;
+
+// Store positions by history entry, including multiple entries on the same page.
+function usePageNavigation(location) {
+  const navigation = useNavigationType();
+  const previous = useRef(null);
+  const positions = useRef(new Map());
+  useLayoutEffect(() => {
+    const original = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    return () => {
+      history.scrollRestoration = original;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = location;
+    const main = document.getElementById("content");
+    const title = main.querySelector("h1")?.textContent;
+    document.title =
+      location.pathname === "/" || !title ? siteTitle : title + " | Viridian";
+    const saved = positions.current.get(location.key);
+    const restoring = navigation === "POP" && saved !== undefined;
+    const mapChange =
+      from?.pathname === "/" &&
+      location.pathname === "/" &&
+      (navigation === "POP"
+        ? restoring &&
+          from.hash === location.hash &&
+          (from.state?.mapUpdate || location.state?.mapUpdate)
+        : location.state?.mapUpdate);
+    if (!mapChange) {
+      const issueLink =
+        location.pathname === "/" &&
+        new URLSearchParams(location.search).has("issue");
+      const anchor = document.getElementById(
+        location.hash.slice(1) || (issueLink ? "explore" : ""),
+      );
+      const target =
+        anchor && main.contains(anchor) && anchor.hasAttribute("tabindex")
+          ? anchor
+          : main;
+      // A fresh visit starts before the skip link in the tab order.
+      if (from || anchor) target.focus({ preventScroll: true });
+      if (restoring || target === main)
+        window.scrollTo({ top: restoring ? saved : 0, behavior: "instant" });
+      else target.scrollIntoView({ block: "start" });
+    } else if (restoring) {
+      window.scrollTo({ top: saved, behavior: "instant" });
+    }
+    if (navigation === "REPLACE" && from) positions.current.delete(from.key);
+    function remember() {
+      positions.current.set(location.key, window.scrollY);
+    }
+    remember();
+    window.addEventListener("scroll", remember, { passive: true });
+    return () => window.removeEventListener("scroll", remember);
+  }, [location, navigation]);
+}
+
+export default function Shell() {
+  const { session } = useAuth();
   const [open, set] = useState(false),
     toggle = useRef(),
     loc = useLocation();
@@ -25,20 +87,14 @@ export default function Shell({ children }) {
     const scroll = () =>
       document
         .querySelector("header")
-        .classList.toggle("raised", window.scrollY > 8);
+        ?.classList.toggle("raised", window.scrollY > 8);
     scroll();
     window.addEventListener("scroll", scroll);
     return () => window.removeEventListener("scroll", scroll);
   }, [loc.pathname]);
+  usePageNavigation(loc);
   useEffect(() => {
     set(false);
-
-    const target =
-      document.getElementById(loc.hash.slice(1)) ||
-      document.querySelector("main");
-    target.focus({ preventScroll: true });
-    if (loc.hash) target.scrollIntoView();
-    else window.scrollTo({ top: 0, behavior: "instant" });
   }, [loc]);
 
   const nav = links.map(([name, path]) => (
@@ -52,12 +108,12 @@ export default function Shell({ children }) {
   ));
   return (
     <>
-      <a className="skip" href="#content">
+      <Link className="skip" to={{ search: loc.search, hash: "#content" }}>
         Skip to content
-      </a>
+      </Link>
       <header
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
+          if (open && e.key === "Escape") {
             set(false);
             toggle.current.focus();
           }
@@ -80,39 +136,21 @@ export default function Shell({ children }) {
           </button>
           <nav id="nav" className={open ? "open" : ""}>
             {nav}
-            <Link to="/signin">Sign in</Link>
+            {session ? (
+              <Link to={roles[session.role].path}>
+                {session.demo ? "Demo dashboard" : "My dashboard"}
+              </Link>
+            ) : (
+              <Link to="/signin">Sign in</Link>
+            )}
             <Report />
           </nav>
         </div>
       </header>
       <main id="content" tabIndex={-1}>
-        {children}
+        <Outlet />
       </main>
-      {loc.pathname === "/" ? (
-        <Shore nav={nav} />
-      ) : (
-        <footer className="wrap">
-          <div>
-            <Logo />
-            <p>Public grievances and civic issues</p>
-            <p>Preview with fictional reports.</p>
-          </div>
-          <div>{nav}</div>
-          <div>
-            {[
-              ["Track a complaint", "track"],
-              ["Help and Support", "help"],
-              ["Privacy Policy", "privacy"],
-              ["Terms of Use", "terms"],
-              ["Accessibility", "accessibility"],
-            ].map(([label, url]) => (
-              <Link key={url} to={"/" + url}>
-                {label}
-              </Link>
-            ))}
-          </div>
-        </footer>
-      )}
+      <Shore nav={nav} />
     </>
   );
 }

@@ -94,6 +94,7 @@ export default function LocalIssues() {
   return (
     <section
       id="categories"
+      tabIndex={-1}
       ref={ref}
       className={"issue-gallery" + (layered ? " layered" : "")}
     >

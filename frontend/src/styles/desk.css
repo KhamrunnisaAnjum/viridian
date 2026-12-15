@@ -1,0 +1,655 @@
+.desk,
+.ds-ai,
+.ds-pages {
+  --ds-green: #225b3a;
+  --ds-rule: #d8e2da;
+  --ds-ink: #17382a;
+  --ds-soft: #e7f0e6;
+  --ds-muted: #4d6559;
+  --ds-paper: #f7f9f5;
+  color: var(--ds-ink);
+  font:
+    400 14px/1.55 "DM Sans Variable",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.desk {
+  background: var(--ds-paper);
+  min-height: 100dvh;
+}
+.desk header,
+.ds-logo,
+.desk button,
+.ds-row,
+.desk #ds-nav a,
+.ds-pages,
+.ds-tabs,
+.desk h3,
+.ds-find {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.desk header {
+  height: 62px;
+  padding: 0 3%;
+  background: white;
+  border-bottom: 1px solid var(--ds-rule);
+}
+.desk .ds-logo {
+  font:
+    520 24px "Newsreader Variable",
+    serif;
+  color: var(--ds-ink);
+  padding-right: 16px;
+  border-right: 1px solid var(--ds-rule);
+}
+.desk header > span {
+  margin-right: auto;
+  color: var(--ds-muted);
+}
+.desk button,
+.ds-pages button,
+.ds-ai button {
+  border: 1px solid var(--ds-rule);
+  font:
+    550 14px/1.3 "DM Sans Variable",
+    sans-serif;
+  min-height: 40px;
+  justify-content: center;
+  color: var(--ds-ink);
+  background: white;
+  border-radius: 7px;
+  padding: 9px 13px;
+  cursor: pointer;
+  transition:
+    transform 0.14s ease-out,
+    background-color 0.14s;
+}
+.desk button:hover,
+.desk #ds-nav a:hover,
+.desk button[aria-pressed="true"] {
+  background: var(--ds-soft);
+}
+.desk button:enabled:active {
+  transform: scale(0.98);
+}
+.desk button:disabled,
+.ds-ai button:disabled {
+  cursor: not-allowed;
+  background: var(--ds-paper);
+  color: var(--ds-muted);
+}
+.desk button.ds-primary:enabled {
+  color: white;
+  background: var(--ds-green);
+}
+.desk button.ds-primary:enabled:hover {
+  background: var(--ds-ink);
+}
+.desk :focus-visible,
+.ds-ai :focus-visible {
+  outline: 3px solid #377b55;
+  outline-offset: 2px;
+}
+.desk .ds-menu {
+  display: none;
+}
+.ds-layout {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  max-width: 1640px;
+  margin: auto;
+}
+.desk #ds-nav {
+  display: block;
+  margin: 0;
+  gap: 2px;
+  font-size: 14px;
+  padding: 24px 12px;
+  min-height: calc(100dvh - 62px);
+  border-right: 1px solid var(--ds-rule);
+}
+.desk #ds-nav a {
+  margin-left: 0;
+  padding: 10px 13px;
+  border-radius: 6px;
+  color: var(--ds-muted);
+  font-weight: 500;
+  margin-bottom: 3px;
+  text-decoration: none;
+}
+.desk #ds-nav a[aria-current] {
+  background: var(--ds-green);
+  color: white;
+}
+.desk
+  #ds-nav
+  a:is([href*="notifications"], [href="/help"], [href*="departments"]) {
+  margin-top: 18px;
+}
+.desk #ds-nav b {
+  margin-left: auto;
+}
+.desk main {
+  padding: 28px clamp(18px, 3vw, 52px);
+  min-width: 0;
+  outline: none;
+}
+.desk h1,
+.desk h2,
+.desk h3,
+.desk legend {
+  font-family: "DM Sans Variable", sans-serif;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: var(--ds-ink);
+  font-weight: 550;
+}
+.desk h1 {
+  font-size: clamp(23px, 2vw, 30px);
+  margin-bottom: 24px;
+}
+.desk h2 {
+  font-size: 21px;
+  margin: 8px 0 12px;
+}
+.desk h3,
+.desk legend,
+.ds-ai h3 {
+  font-size: 17px;
+  margin: 16px 0 10px;
+}
+.desk p,
+.desk small {
+  color: var(--ds-muted);
+  margin: 6px 0;
+}
+.desk small {
+  font-size: 13px;
+  display: block;
+}
+.desk strong {
+  font-weight: 600;
+}
+.ds-split,
+.ds-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.ds-split > * {
+  min-width: 0;
+}
+.ds-split aside,
+.ds-reports,
+.desk main > section,
+.ds-split > section {
+  background: white;
+  padding: 20px;
+  border: 1px solid var(--ds-rule);
+  border-radius: 10px;
+}
+.desk .ds-officer {
+  grid-template-columns: minmax(290px, 0.8fr) minmax(0, 1.35fr);
+}
+.desk .ds-worker {
+  grid-template-columns: 1fr;
+  max-width: 710px;
+  margin: auto;
+}
+.desk-field-worker main > h1 {
+  max-width: 710px;
+  margin: 0 auto 18px;
+}
+.ds-row,
+.ds-tabs,
+.ds-pages {
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.ds-row > :is(input, select, label) {
+  flex: 1 1 120px;
+}
+.desk label,
+.ds-ai label {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+  min-width: 0;
+}
+.desk :is(input:not([type="checkbox"]), textarea, select),
+.ds-ai input {
+  display: block;
+  color: var(--ds-ink);
+  font:
+    400 14px/1.5 "DM Sans Variable",
+    sans-serif;
+  background: white;
+  border: 1px solid #b4c7bb;
+  border-radius: 7px;
+  padding: 9px 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+.desk
+  label:not(.ds-find)
+  > :is(input:not([type="checkbox"]), textarea, select) {
+  margin-top: 5px;
+}
+.desk input[type="checkbox"] {
+  accent-color: var(--ds-green);
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.desk .ds-find {
+  position: relative;
+}
+.desk .ds-find svg {
+  position: absolute;
+  left: 10px;
+  top: 13px;
+}
+.desk .ds-find input:not([type="checkbox"]) {
+  padding-left: 32px;
+}
+.desk button.ds-line {
+  width: 100%;
+  text-align: left;
+  padding: 14px 10px;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--ds-rule);
+}
+.ds-line span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.ds-line span:nth-child(2) {
+  font-weight: 500;
+  max-width: 38%;
+}
+.desk .ds-line[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--ds-green);
+}
+.ds-tabs,
+.ds-form,
+.ds-history li,
+.desk article,
+.ds-ai {
+  padding: 16px 0 4px;
+  margin-top: 14px;
+  border-top: 1px solid var(--ds-rule);
+}
+.ds-form fieldset {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.ds-form button {
+  justify-self: start;
+}
+.ds-form dialog {
+  margin: auto;
+  width: min(420px, 92vw);
+  padding: 22px;
+  border-radius: 10px;
+  background: white;
+  color: var(--ds-ink);
+}
+.ds-form dialog::backdrop {
+  background: #112d2470;
+}
+.ds-form dialog .ds-row {
+  justify-content: end;
+  margin: 18px 0 0;
+}
+.desk .ds-notice,
+.ds-wait {
+  padding: 20px 0;
+  border-top: 1px solid var(--ds-rule);
+  min-height: 90px;
+}
+.desk .ds-late,
+.desk [role="alert"] {
+  display: block;
+  color: #912f21;
+}
+.desk .cw-map {
+  height: 220px;
+  isolation: isolate;
+}
+.desk main a {
+  color: var(--ds-green);
+  text-decoration: underline;
+}
+.desk main img {
+  width: 100%;
+  height: 200px;
+  object-fit: contain;
+  background: var(--ds-paper);
+  margin: 10px 0;
+}
+.ds-ai button,
+.ds-pages {
+  margin-top: 12px;
+}
+.ds-charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk dialog[open],
+  .desk aside {
+    animation: desk-in 0.17s ease-out;
+  }
+  @keyframes desk-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk button {
+    transition: none;
+  }
+  .desk button:enabled:active {
+    transform: none;
+  }
+}
+@media (max-width: 1050px) {
+  .ds-layout {
+    grid-template-columns: 1fr;
+  }
+  .desk .ds-menu {
+    display: flex;
+  }
+  .desk #ds-nav {
+    min-height: 0;
+    border-bottom: 1px solid var(--ds-rule);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    padding: 12px;
+  }
+  .desk #ds-nav[data-open="false"] {
+    display: none;
+  }
+  .desk #ds-nav a {
+    margin: 0 !important;
+  }
+}
+@media (max-width: 900px) {
+  .ds-split,
+  .desk .ds-officer,
+  .ds-charts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .desk main {
+    padding: 20px 12px;
+  }
+  .ds-split aside,
+  .ds-reports,
+  .desk main > section,
+  .ds-split > section {
+    padding: 14px;
+  }
+  .desk button,
+  .desk #ds-nav a {
+    min-height: 44px;
+  }
+  .desk header > span {
+    display: none;
+  }
+  .desk header .ds-logo {
+    margin-right: auto;
+    border: none;
+    padding: 0;
+    font-size: 20px;
+  }
+  .desk header button {
+    padding: 7px;
+  }
+  .desk :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
+  }
+  .desk header {
+    gap: 5px;
+  }
+  .desk header button svg {
+    display: none;
+  }
+}
+@media print {
+  .desk header,
+  .desk #ds-nav,
+  .desk button,
+  .ds-reports > .ds-row,
+  .desk .ds-ai {
+    display: none !important;
+  }
+  .desk,
+  .ds-layout,
+  .desk main,
+  .ds-reports {
+    display: block;
+    padding: 0;
+    background: white;
+    border: 0;
+  }
+  .desk article,
+  .ds-charts {
+    break-inside: avoid;
+  }
+}
+
+.desk .report-pin {
+  background: var(--ds-green);
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  transform-origin: center;
+}
+.ds-ai input {
+  margin-top: 6px;
+}
+.ds-ai strong {
+  text-transform: capitalize;
+}
+
+nav.ds-pages {
+  margin-left: 0;
+  flex: 0 1 auto;
+}
+.desk #ds-nav a {
+  min-width: 0;
+}
+.desk #ds-nav svg {
+  flex-shrink: 0;
+}
+
+.desk main:focus-visible {
+  outline: none;
+}
+.desk .ds-split aside {
+  scroll-margin-top: 78px;
+}
+.ds-location summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 550;
+  color: var(--ds-green);
+}
+.desk .ds-return {
+  display: none;
+}
+.desk .ds-total {
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.desk .ds-line strong {
+  display: block;
+  line-height: 1.45;
+}
+.desk .ds-line span:nth-child(2) {
+  font-size: 13px;
+}
+.desk .ds-worker .ds-return {
+  display: flex;
+  margin-bottom: 10px;
+}
+.ds-form legend:only-child {
+  display: none;
+}
+.desk .ds-worker .ds-form fieldset > legend:first-child:nth-last-child(2) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.desk .ds-form button {
+  margin-top: 2px;
+}
+.desk .ds-line {
+  scroll-margin-top: 72px;
+}
+.desk .ds-find input:not([type="checkbox"])::placeholder {
+  color: var(--ds-muted);
+}
+@media (max-width: 900px) {
+  .desk .ds-return {
+    display: flex;
+    margin-bottom: 14px;
+  }
+  .desk .ds-line span:nth-child(2) {
+    max-width: 35%;
+  }
+  .desk .ds-line small {
+    font-size: 12px;
+  }
+}
+@media (min-width: 1051px) {
+  .desk #ds-nav {
+    position: sticky;
+    top: 62px;
+    align-self: start;
+    max-height: calc(100dvh - 62px);
+    overflow-y: auto;
+  }
+}
+
+.ds-groups {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.desk .ds-groups button {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 7px 9px;
+  border-bottom: 2px solid transparent;
+}
+.desk .ds-groups button[aria-pressed="true"] {
+  border-color: var(--ds-green);
+  color: var(--ds-green);
+}
+.ds-groups b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.desk .ds-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.desk .ds-stage:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  background: var(--ds-green);
+  border-radius: 50%;
+}
+.desk
+  .ds-stage:is(
+    [data-stage="Submitted"],
+    [data-stage="Assigned"],
+    [data-stage="To visit"]
+  ):before {
+  background: #aa7114;
+}
+.desk .ds-stage:is([data-stage="Rejected"], [data-stage="Returned"]):before {
+  background: #a63c24;
+}
+.desk
+  .ds-stage:is([data-stage="In Progress"], [data-stage="In progress"]):before {
+  background: #336c88;
+}
+.desk .ds-worker .ds-line strong {
+  font-size: 16px;
+}
+.desk .ds-worker .ds-line {
+  padding-block: 17px;
+}
+.desk .ds-officer .ds-groups {
+  gap: 0;
+  justify-content: space-between;
+}
+.desk .ds-officer .ds-groups button {
+  font-size: 13px;
+  padding-inline: 5px;
+}
+.desk .ds-officer .ds-line {
+  align-items: flex-start;
+}
+.desk .ds-line span.ds-stage {
+  max-width: none;
+}
+.desk aside figure {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: top;
+  max-width: 100%;
+}
+.desk .ds-form button,
+.desk aside figure button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.desk .ds-worker aside section {
+  margin-block: 16px;
+}
+@media (max-width: 540px) {
+  .desk .ds-groups button {
+    font-size: 13px;
+  }
+  .desk .ds-row > select {
+    flex-basis: 94px;
+  }
+  .desk .ds-row > select[aria-label="Filter by priority"] {
+    flex-basis: 100%;
+  }
+  .desk .ds-line span:nth-child(2) {
+    max-width: 39%;
+  }
+  .desk .ds-line .ds-stage {
+    font-size: 12px;
+  }
+}
+
+.ds-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.desk .ds-comparison img {
+  height: auto;
+  max-height: 320px;
+}
+.desk .ds-comparison figure {
+  display: block;
+  margin: 0;
+}

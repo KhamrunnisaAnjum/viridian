@@ -1,10 +1,11 @@
-/* Daylight palette is local to the public landing page. */
-body:has(.morning) {
+/* Daylight palette is shared by the public pages. */
+body:has(.morning, .public-page, .auth-page, .civic-work) {
   --ink: #162f23;
   --body: #41574c;
   --paper: #fff;
   --wash: #f2f7eb;
   --brand: #326139;
+  --daylight-accent: #46783f;
   --hover: #214c2b;
   --rule: #dae5d5;
   --edge: #afc2af;
@@ -16,7 +17,7 @@ body:has(.morning) {
   color: var(--ink);
   background: white;
 }
-body:has(.morning) header {
+body:has(.morning, .public-page, .auth-page, .civic-work) header {
   position: fixed;
   top: 18px;
   left: 50%;
@@ -28,46 +29,46 @@ body:has(.morning) header {
   box-shadow: 0 6px 28px #2443290c;
   border-radius: 99px;
 }
-body:has(.morning) .bar {
+body:has(.morning, .public-page, .auth-page, .civic-work) .bar {
   width: auto;
   padding: 6px 7px 6px 21px;
   min-height: 0;
 }
-body:has(.morning) .logo {
+body:has(.morning, .public-page, .auth-page, .civic-work) .logo {
   font-size: 24px;
   gap: 6px;
 }
-body:has(.morning) .logo img {
+body:has(.morning, .public-page, .auth-page, .civic-work) .logo img {
   width: 27px;
 }
-body:has(.morning) nav {
+body:has(.morning, .public-page) nav {
   font-size: 14px;
   margin-left: clamp(20px, 4vw, 66px);
   gap: clamp(16px, 2vw, 32px);
 }
-body:has(.morning) nav a[aria-current] {
+body:has(.morning, .public-page) nav a[aria-current] {
   color: var(--brand);
   text-decoration: none;
-  font-weight: 750;
+  font-weight: var(--ui-emphasis);
 }
-body:has(.morning) .action {
+body:has(.morning, .public-page, .auth-page, .civic-work) .action {
   border-radius: 999px;
   transition:
     translate 0.25s,
     background 0.25s;
   letter-spacing: -0.02em;
 }
-body:has(.morning) .action-primary {
+body:has(.morning, .public-page, .auth-page, .civic-work) .action-primary {
   background: var(--brand);
   color: white;
   box-shadow:
     inset 0 1px #ffffff50,
     0 4px 10px #2e571e24;
 }
-body:has(.morning) .action:hover {
+body:has(.morning, .public-page, .auth-page, .civic-work) .action:hover {
   translate: 0 -2px;
 }
-body:has(.morning) .action-primary:hover {
+body:has(.morning, .public-page, .auth-page, .civic-work) .action-primary:hover {
   background: var(--hover);
 }
 body:has(.morning) .eyebrow {
@@ -81,13 +82,13 @@ body:has(.morning) .eyebrow {
   width: fit-content;
   padding: 6px 13px;
   margin: 0 auto 18px;
-  font-weight: 550;
+  font-weight: var(--ui-medium);
   text-transform: none;
   letter-spacing: 0;
 }
 body:has(.morning) h2 {
-  font: 500 clamp(36px, 4vw, 66px)/1.06 var(--sans);
-  letter-spacing: -0.06em;
+  font: var(--ui-display) clamp(36px, 4vw, 66px)/1.06 var(--sans);
+  letter-spacing: -0.04em;
   text-align: center;
 }
 body:has(.morning) h2 em {
@@ -142,15 +143,15 @@ body:has(.morning) h2 em {
   border-color: #cadac6;
 }
 .welcome h1 {
-  font: 500 clamp(60px, min(6.4vw, 10.5svh), 122px)/0.99 var(--sans);
-  letter-spacing: -0.078em;
+  font: var(--ui-display) clamp(60px, min(6.4vw, 10.5svh), 122px)/0.99 var(--sans);
+  letter-spacing: -0.04em;
 }
 .welcome h1 span {
   display: inline-block;
   animation: morning-word 0.74s cubic-bezier(0.22, 0.8, 0.2, 1) both;
 }
 .welcome h1 span:nth-last-child(-n + 3) {
-  color: #46783f;
+  color: var(--daylight-accent);
 }
 .welcome h1 + p {
   font-size: clamp(16px, 1.25vw, 21px);
@@ -308,7 +309,7 @@ body:has(.morning) h2 em {
 .record-frame dd {
   font-size: clamp(54px, 6vw, 96px);
   line-height: 1.1;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.04em;
   margin-top: 18px;
   font-variant-numeric: tabular-nums;
 }
@@ -368,7 +369,7 @@ body:has(.morning) .issue-card {
   padding: 30px 26px 10px;
   text-align: left;
   font-size: clamp(18px, 1.7vw, 28px);
-  font-weight: 550;
+  font-weight: var(--ui-medium);
   letter-spacing: -0.04em;
   white-space: nowrap;
 }
@@ -406,7 +407,7 @@ body:has(.morning) .issue-card {
   align-items: center;
   gap: 8px;
   margin-top: 22px;
-  font-weight: 650;
+  font-weight: var(--ui-emphasis);
 }
 body:has(.morning) .repair {
   background: #f3f8eb;
@@ -477,7 +478,7 @@ body:has(.morning) .shore-links button {
 }
 body:has(.morning) .tide {
   letter-spacing: -0.085em;
-  font-weight: 600;
+  font-weight: var(--ui-medium);
   padding-bottom: 4%;
 }
 @media (min-width: 961px) and (max-height: 800px) {
@@ -495,12 +496,12 @@ body:has(.morning) .tide {
   }
 }
 @media (max-width: 960px) {
-  body:has(.morning) nav {
+  body:has(.morning, .public-page) nav {
     margin: 0;
     font-size: 16px;
     gap: 6px;
   }
-  body:has(.morning) nav.open {
+  body:has(.morning, .public-page) nav.open {
     top: calc(100% + 8px);
     border-radius: 24px;
     box-shadow: 0 14px 30px #10241320;
@@ -540,7 +541,7 @@ body:has(.morning) .tide {
   }
   .steps button span {
     font-size: 48px;
-    letter-spacing: -0.07em;
+    letter-spacing: -0.04em;
     order: -1;
   }
   .steps button svg {

@@ -4,6 +4,7 @@ import globals from "globals";
 export default [
   { ignores: ["dist/**", "qa-output/**"] },
   js.configs.recommended,
+  { files: ["tests/**/*.mjs"], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   {
     files: ["src/**/*.{js,jsx}"],
     languageOptions: {
