@@ -1,0 +1,516 @@
+/* The image rail and marker share the same vertical composition on each scene. */
+body:has(.film) header.raised {
+  background: #091e19f5;
+}
+body:has(.film) header .logo {
+  font-size: 1.92rem;
+  font-weight: 540;
+  letter-spacing: -0.045em;
+}
+body:has(.film) nav a[aria-current] {
+  text-decoration: none;
+  color: var(--glow);
+}
+body:has(.film) .bar .action,
+.story .action {
+  border-radius: 40px;
+}
+.story .action {
+  min-height: 56px;
+  padding-inline: 26px;
+}
+.story .track {
+  background: #0a211b75;
+  border-color: #fff8;
+}
+.film-place {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 26px;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.21em;
+  color: var(--ivory);
+}
+.film-place svg {
+  color: var(--glow);
+}
+.story h1 {
+  font-weight: 500;
+  font-size: min(8.1vw, 13.4svh, 150px);
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+.story em {
+  font-size: 1.09em;
+  font-weight: 330;
+  line-height: 1;
+  letter-spacing: -0.048em;
+}
+.story p {
+  max-width: 38ch;
+  margin: 24px 0 32px;
+  color: #f1f5ec;
+}
+.film .scene-rail {
+  gap: 14px;
+  right: 4.5%;
+}
+.film .scene-rail button {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 1px solid #ffffff75;
+  padding: 4px;
+  transition:
+    transform 0.32s,
+    border-color 0.32s;
+}
+.film .scene-rail button:after {
+  display: none;
+}
+.film .scene-rail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 78% center;
+  border-radius: 50%;
+  opacity: 0.75;
+  transition: opacity 0.28s;
+}
+.film .scene-rail button[aria-pressed="true"],
+.film .scene-rail button:hover {
+  border-color: var(--sunset);
+  transform: scale(1.1);
+}
+.film .scene-rail button:is([aria-pressed="true"], :hover) img {
+  opacity: 1;
+}
+.film .scene-rail span {
+  position: absolute;
+  right: calc(100% + 12px);
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.film .scene-rail button:is([aria-pressed="true"], :hover) span {
+  opacity: 1;
+}
+.film .scene-rail:before {
+  background: radial-gradient(ellipse, #041913ac, transparent 70%);
+}
+.point {
+  position: absolute;
+  left: 77%;
+  top: 53%;
+  width: 44px;
+  height: 44px;
+}
+.point1 {
+  left: 68%;
+  top: 60%;
+}
+.point2 {
+  left: 70%;
+  top: 42%;
+}
+.point .beacon {
+  inset: 0;
+  background: #081c18bf;
+  backdrop-filter: blur(8px);
+}
+.point .beacon:is(:hover, [aria-expanded="true"]) {
+  background: var(--sunset);
+}
+.point .beacon svg {
+  transition: transform 0.35s;
+}
+.point .beacon[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+.point .beacon:before {
+  animation: pingOut 3.5s ease-out infinite;
+}
+.frozen .beacon:before {
+  animation-play-state: paused;
+}
+.sample-link {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: -24px;
+  padding: 16px 20px;
+  background: #102b2bf5;
+  white-space: nowrap;
+  border-radius: 12px;
+  font-size: 13px;
+  animation: unveil 0.35s ease-out;
+}
+.sample-link small {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sample-link strong {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--glow);
+  font-size: 18px;
+  margin-block: 3px;
+}
+.film-progress {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  background: var(--glow);
+  height: 2px;
+  transform-origin: left;
+}
+.scene-name b {
+  color: var(--glow);
+}
+.map-shortcut {
+  text-decoration: none;
+  border-bottom: 1px solid #fff6;
+}
+body:has(.film) h2 {
+  font-weight: 490;
+  letter-spacing: -0.06em;
+}
+body:has(.film) h2 em {
+  font-weight: 370;
+}
+.issue-gallery .issue-card span {
+  font-weight: 430;
+}
+.issue-card a {
+  background: #102b2b;
+}
+.repair {
+  background: #0b211e;
+  color: var(--ivory);
+  padding-top: var(--space-section);
+}
+.repair-copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 25px;
+  padding-bottom: clamp(35px, 5vw, 76px);
+}
+.repair-copy .eyebrow,
+.repair-copy em {
+  color: var(--sunset);
+}
+.repair-copy > p {
+  color: #d1dfdb;
+  max-width: 31ch;
+  line-height: 1.55;
+}
+.repair-scene {
+  height: clamp(470px, 70svh, 68vw);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.repair-side,
+.repair-side img,
+.repair-scene input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 54% 68%;
+}
+.repair-scene input {
+  z-index: 2;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.repair-scene:has(input:focus-visible) .divider svg {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.repair-labels {
+  display: flex;
+  position: absolute;
+  inset: auto 0 0;
+  justify-content: space-between;
+  align-items: end;
+  padding: 75px var(--inset) clamp(24px, 4vw, 65px);
+  background: linear-gradient(transparent, #0009);
+  letter-spacing: 0.15em;
+  font-weight: 650;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ivory);
+  transform: translateX(-50%);
+  box-shadow: 0 0 10px #061a1955;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.divider svg {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  background: var(--ivory);
+  color: var(--ink);
+  padding: 15px;
+  border-radius: 50%;
+  transition:
+    transform 0.22s,
+    background 0.22s;
+}
+.repair-scene:active .divider svg {
+  transform: scale(0.91);
+  background: var(--sunset);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Let the image trail the hero while its controls scroll normally. */
+    .sequence {
+      view-timeline-name: --coast;
+    }
+    .film:not(.frozen) .camera {
+      animation: coast-away linear both;
+      animation-timeline: --coast;
+      animation-range: exit 0% exit 100%;
+    }
+    @keyframes coast-away {
+      to {
+        translate: 0 22%;
+        opacity: 0.6;
+      }
+    }
+    #explore h2,
+    .atlas .filters,
+    .atlas .explorer,
+    .issue-copy,
+    .issue-gallery:not(.layered) .issue-card,
+    .stage,
+    .repair-copy,
+    .pulse .eyebrow {
+      animation: settle cubic-bezier(0.22, 0.68, 0.3, 1) both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 23%;
+    }
+    @keyframes settle {
+      from {
+        opacity: 0.36;
+        translate: 0 min(5svh, 48px);
+      }
+      to {
+        opacity: 1;
+        translate: none;
+      }
+    }
+    .issue-gallery.layered {
+      view-timeline-name: --gallery;
+    }
+    .layered .issue-perspective {
+      animation: stack-in ease-out both;
+    }
+    /* Measure the moving section, since its sticky children stop at the pin. */
+    .layered .issue-perspective,
+    .layered .issue-copy {
+      animation-timeline: --gallery;
+      animation-range: entry 22% entry 95%;
+    }
+    @keyframes stack-in {
+      from {
+        translate: 0 8svh;
+        scale: 0.96;
+      }
+      to {
+        translate: none;
+        scale: none;
+      }
+    }
+    /* Keep the photos aligned and the divider fixed during comparison. */
+    .repair-scene {
+      view-timeline-name: --comparison;
+    }
+    .repair-side {
+      animation: street-depth linear both;
+      animation-timeline: --comparison;
+    }
+    @keyframes street-depth {
+      from {
+        translate: 0 -9%;
+      }
+      38%,
+      62% {
+        translate: 0 0;
+      }
+      to {
+        translate: 0 9%;
+      }
+    }
+  }
+}
+@media (max-width: 960px) {
+  .story h1 {
+    font-size: min(9.3vw, 12vh);
+  }
+  .film .scene-rail {
+    right: 3%;
+    gap: 9px;
+  }
+  .film .scene-rail button {
+    width: 50px;
+    height: 50px;
+  }
+  .point {
+    top: 24%;
+    left: 72%;
+  }
+  .repair-copy {
+    display: block;
+  }
+  .repair-copy > p {
+    max-width: 45ch;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .story h1 {
+    font-size: 11.65vw;
+  }
+  .film-place {
+    font-size: 10px;
+    gap: 8px;
+    margin-bottom: 17px;
+  }
+  .story p {
+    margin-block: 16px 24px;
+  }
+  .story .action {
+    min-height: 50px;
+    padding: 10px 4px;
+    font-size: clamp(12px, 3.4vw, 16px);
+  }
+  .film .scene-rail {
+    right: var(--inset);
+    gap: 8px;
+  }
+  .film .scene-rail button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 3px;
+  }
+  .film .scene-rail span {
+    display: none;
+  }
+  .point {
+    left: 54%;
+    top: 22%;
+  }
+  .sample-link {
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
+  .repair-scene {
+    height: 56svh;
+    min-height: 360px;
+  }
+  .repair-labels {
+    font-size: 10px;
+  }
+  .divider svg {
+    width: 48px;
+    height: 48px;
+    padding: 12px;
+  }
+}
+@media (max-height: 720px) and (max-width: 680px) {
+  .film-place {
+    display: none;
+  }
+  .point {
+    top: 20%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .film-place {
+    display: none;
+  }
+  .story h1 {
+    font-size: 6.8vw;
+  }
+  .point {
+    left: 70%;
+    top: 42%;
+  }
+}
+
+.vista {
+  container-type: size;
+  overflow: hidden;
+  --framing: 66%;
+}
+.vista img {
+  object-position: var(--framing) center;
+  opacity: 1;
+}
+.traffic {
+  position: absolute;
+  top: 50%;
+  left: var(--framing);
+  width: max(100cqw, 177.6833cqh);
+  max-width: none;
+  translate: calc(-1 * var(--framing)) -50%;
+  fill: none;
+  stroke: #fff5cc;
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.passing use {
+  stroke-dasharray: 10 990;
+  animation: travel 14s linear infinite;
+  filter: drop-shadow(0 0 4px #ffaf53);
+}
+.passing use:nth-child(2) {
+  animation-delay: -5s;
+  stroke-width: 2;
+}
+.passing use:nth-child(3) {
+  animation-delay: -10s;
+  stroke: #ffbc77;
+}
+.frozen .passing use {
+  animation-play-state: paused;
+}
+@keyframes travel {
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+@media (max-width: 960px) {
+  .vista {
+    --framing: 72%;
+  }
+}
+@media (max-width: 680px) {
+  .vista {
+    --framing: 77%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .traffic {
+    display: none;
+  }
+}
