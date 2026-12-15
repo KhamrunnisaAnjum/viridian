@@ -15,6 +15,9 @@ async function call(path,data,signal,anonymous=true){
  }
 }
 export const authService={
+ forgot:(email,signal)=>call("forgot-password",{email},signal),
+ reset:(token,new_password,signal)=>call("reset-password",{token,new_password},signal),
+ confirmEmail:(token,signal)=>call("verify-email",{token},signal),
  get canRestore(){return signedIn()},
  async login({email,password},signal){
  const {user,access,refresh}=await call("login",{email,password},signal);

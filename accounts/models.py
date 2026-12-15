@@ -18,6 +18,8 @@ class User(AbstractUser):
         default=Role.CITIZEN,
         db_index=True,
     )
+    # Existing accounts remain trusted by default; registration explicitly opts out.
+    email_verified = models.BooleanField(default=True)
 
     class Meta:
         constraints = [

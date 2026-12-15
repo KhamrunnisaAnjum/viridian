@@ -16,7 +16,6 @@ import {
   Menu,
   LogOut,
   HardHat,
-  MessageCircle,
   UserRound,
   History as HistoryIcon,
 } from "lucide-react";
@@ -29,7 +28,6 @@ import {
 } from "../../components/desk/Controls";
 import Queue from "../staff/Queue";
 import Directory from "../staff/Directory";
-import { Intelligence } from "../staff/Intelligence";
 import "../../styles/desk.css";
 const Reports = lazy(() => import("../staff/Reports"));
 const options = {
@@ -48,7 +46,6 @@ const options = {
   reports: ["Reports", FileText],
   notifications: ["Notifications", Bell],
   settings: ["Profile & settings", Settings],
-  assistant: ["Civic assistant", MessageCircle],
 };
 const sections = {
   admin: [
@@ -217,7 +214,7 @@ export default function Dashboard() {
     { role } = session;
   const [params] = useSearchParams(),
     [open, toggle] = useState(false);
-  const links = [...sections[role], "notifications", "assistant", "settings"];
+  const links = [...sections[role], "notifications", "settings"];
   const view = links.includes(params.get("view"))
     ? params.get("view")
     : role === "citizen"
@@ -350,8 +347,6 @@ export default function Dashboard() {
             <Inbox role={role} source={notifications} items={items} />
           ) : view === "audit" ? (
             <Inbox source={audit} items={audit.data || []} audit />
-          ) : view === "assistant" ? (
-            <Intelligence mode="assistant" />
           ) : ["analytics", "reports"].includes(view) ? (
             <Suspense fallback={<p>Loading reports…</p>}>
               <Reports view={view} session={session} />

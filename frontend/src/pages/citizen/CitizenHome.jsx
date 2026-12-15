@@ -406,7 +406,6 @@ export default function CitizenHome() {
             Notifications {unread > 0 ? "(" + unread + ")" : ""}
           </Link>
           <Link to="/account?view=reports">My reports</Link>
-          <Link to="/account?view=assistant">Civic assistant</Link>
           <Link to="/account?view=settings">Profile & settings</Link>
         </nav>
         <MyComplaints session={session} />

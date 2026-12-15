@@ -22,8 +22,8 @@ export default function Register() {
       </p>
       {done ? (
         <p role="status">
-          Registration accepted.{" "}
-          <AuthLink to="/signin">Return to sign in</AuthLink>
+          Check your inbox for your verification token.{" "}
+          <AuthLink to="/verify-email">Verify email</AuthLink>
         </p>
       ) : (
         <AuthForm action={register} label="Create account">

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useResource, State } from "../../components/desk/Controls";
 import { available } from "../../services/extensions";
 const titles = {
-  assistant: "Civic assistant",
   verification: "Resolution verification",
   forecast: "Predictive maintenance",
   classify: "Issue classification",
@@ -10,7 +9,7 @@ const titles = {
 };
 export function Intelligence({ mode, input, blocked, apply }) {
   const [query, send] = useState(null);
-  const interactive = mode === "assistant" || mode === "forecast";
+  const interactive = mode === "forecast";
   const source = useResource(
     blocked || (interactive && !query) ? null : mode,
     interactive ? query : input,
@@ -31,13 +30,11 @@ export function Intelligence({ mode, input, blocked, apply }) {
           }}
         >
           <label>
-            {mode === "assistant"
-              ? "Ask about a civic service"
-              : "Area or asset"}
+            Area or asset
             <input name="query" required pattern=".*\S.*" maxLength={500} />
           </label>
           <button disabled={source.loading || !available(mode)}>
-            {mode === "assistant" ? "Ask" : "View forecast"}
+            View forecast
           </button>
         </form>
       )}

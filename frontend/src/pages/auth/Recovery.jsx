@@ -2,116 +2,65 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AuthLink } from "../../components/auth/AuthLayout";
 import AuthForm from "../../components/auth/AuthForm";
-import { EmailInput } from "../../components/auth/AuthInput";
+import AuthInput, { EmailInput } from "../../components/auth/AuthInput";
 import PasswordInput from "../../components/auth/PasswordInput";
-import { available, request } from "../../services/extensions";
-import { AuthError } from "../../services/authService";
+import { authService, AuthError } from "../../services/authService";
+
+function extractToken(value) {
+  const raw = value.trim();
+  return raw.match(/"token"\s*:\s*"([^"]+)"/)?.[1] || raw;
+}
 
 export default function Recovery({ mode }) {
   const [params] = useSearchParams();
-  const token = params.get("token")?.trim();
-  const [result, set] = useState("");
-  const reset = mode === "reset",
-    verify = mode === "verify";
-  const invalid =
-    (reset || verify) &&
-    (!token || token.length > 2048 || /\s/.test(token) || result === "invalid");
-  const expired = result === "expired";
-  const email = mode === "forgot" || mode === "resend";
-  const title = {
-    reset: "Reset password",
-    forgot: "Forgot password?",
-    verify: "Verify email",
-    resend: "Resend verification",
-  }[mode];
-  const label = {
-    reset: "Save new password",
-    forgot: "Send reset link",
-    verify: "Verify email",
-    resend: "Send verification link",
-  }[mode];
+  const [done, setDone] = useState(false);
+  const forgot = mode === "forgot";
+  const reset = mode === "reset";
+  const title = forgot ? "Forgot password?" : reset ? "Reset password" : "Verify email";
   async function send(values, signal) {
-    if (!available(mode))
-      throw new AuthError("Service unavailable. Nothing was sent or changed.");
     try {
-      await request(
-        mode,
-        email
-          ? { email: values.email }
-          : reset
-            ? { token, password: values.password }
-            : { token },
-        { signal },
-      );
-      if (!signal.aborted) set("done");
-    } catch (e) {
-      if (["expired", "invalid"].includes(e.code) && !email) set(e.code);
-      else
-        throw new AuthError(
-          "Could not complete the request. Check your details and try again.",
-        );
+      if (forgot) await authService.forgot(values.email, signal);
+      else {
+        const token = extractToken(values.token);
+        if (!token || /\s/.test(token) || token.length > 2048)
+          throw new AuthError("Paste the token from your email.");
+        if (reset) await authService.reset(token, values.password, signal);
+        else await authService.confirmEmail(token, signal);
+      }
+      if (!signal.aborted) setDone(true);
+    } catch (error) {
+      if (error.fields?.new_password) error.fields.password = error.fields.new_password;
+      if (error.fields?.token) error.message = error.fields.token;
+      throw error;
     }
   }
   return (
     <>
       <h1>{title}</h1>
-      {result === "done" ? (
-        <p role="status">
-          {email
-            ? "If the account is eligible, check your email."
-            : reset
-              ? "Password updated."
-              : "Email verified."}
-        </p>
+      {done ? (
+        <p role="status">{forgot ? "If your account exists, check your inbox and spam folder for reset instructions." :
+          reset ? "Password updated. Sign in with your new password." : "Email verified. You can now sign in."}</p>
       ) : (
         <>
-          {invalid || expired ? (
-            <p role="alert">
-              {expired
-                ? "This link has expired."
-                : "This link is invalid or incomplete."}{" "}
-              <AuthLink
-                to={reset ? "/forgot-password" : "/resend-verification"}
-              >
-                Request a new link
-              </AuthLink>
-            </p>
-          ) : null}
-          {!available(mode) && (
-            <p role="status">
-              This service is currently unavailable.{" "}
-              {email
-                ? "No email will be sent."
-                : "Your account will stay unchanged."}
-            </p>
-          )}
-          {!(invalid || expired) && (
-            <AuthForm action={send} label={label} disabled={invalid || expired}>
-              {(errors) =>
-                email ? (
-                  <EmailInput errors={errors} />
-                ) : reset ? (
-                  <>
-                    <PasswordInput errors={errors} newPassword showStrength />
-                    <PasswordInput errors={errors} confirm />
-                  </>
-                ) : (
-                  <p>Confirm the email linked to your account.</p>
-                )
-              }
-            </AuthForm>
-          )}
+          {!forgot && <p>Paste the token or the JSON snippet from your email below.</p>}
+          <AuthForm action={send} label={forgot ? "Request reset email" : reset ? "Save new password" : "Verify email"}>
+            {(errors) => forgot ? <EmailInput errors={errors} /> : (
+              <>
+                <AuthInput name="token" label={reset ? "Reset token" : "Verification token"}
+                  autoComplete="off" spellCheck={false} defaultValue={params.get("token") || ""}
+                  error={errors.token} />
+                {reset && <>
+                  <PasswordInput errors={errors} newPassword showStrength />
+                  <PasswordInput errors={errors} confirm />
+                </>}
+              </>
+            )}
+          </AuthForm>
         </>
       )}
-      <p className="join">
-        <AuthLink to="/signin">Back to sign in</AuthLink>
-        {verify && (
-          <>
-            {" "}
-            · <AuthLink to="/resend-verification">Resend verification</AuthLink>
-          </>
-        )}
-      </p>
+      {forgot && <p className="join"><AuthLink to="/reset-password">Enter reset token</AuthLink></p>}
+      {reset && !done && <p className="join"><AuthLink to="/forgot-password">Request a new reset email</AuthLink></p>}
+      <p className="join"><AuthLink to="/signin">Back to sign in</AuthLink></p>
     </>
   );
 }

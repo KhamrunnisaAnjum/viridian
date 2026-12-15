@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AuthLink } from "../../components/auth/AuthLayout";
 import AuthForm from "../../components/auth/AuthForm";
 import { EmailInput } from "../../components/auth/AuthInput";
@@ -5,6 +6,7 @@ import PasswordInput from "../../components/auth/PasswordInput";
 import { useAuth } from "../../context/AuthContext";
 
 export default function SignIn() {
+  const [staff, setStaff] = useState(false);
   const { login } = useAuth();
   return (
     <>
@@ -20,9 +22,18 @@ export default function SignIn() {
         </svg>
       </div>
       <h1>
-        Welcome <em>back</em>
+        {staff ? <>Staff <em>sign in</em></> : <>Welcome <em>back</em></>}
       </h1>
-      <AuthForm action={login} label="Sign in">
+      <div className="flex justify-center gap-2 my-4" role="group" aria-label="Account type">
+        {["Citizen", "Admin / Officer"].map((label, i) => (
+          <button type="button" key={label} aria-pressed={staff === Boolean(i)}
+            className="rounded-full border px-4 py-2"
+            style={staff === Boolean(i) ? {background:"#245c43", color:"white"} : {}}
+            onClick={() => setStaff(Boolean(i))}>{label}</button>
+        ))}
+      </div>
+      {staff && <p>Use the email and password issued by your administrator.</p>}
+      <AuthForm key={String(staff)} action={login} label={staff ? "Sign in as staff" : "Sign in"}>
         {(errors) => (
           <>
             <EmailInput errors={errors} />
@@ -36,12 +47,12 @@ export default function SignIn() {
           </>
         )}
       </AuthForm>
-      <p className="join">
+      {!staff && <p className="join">
         New citizen?{" "}
         <AuthLink to="/register">Create a citizen account</AuthLink>
-      </p>
+      </p>}
       <p className="join">
-        <AuthLink to="/resend-verification">Resend verification email</AuthLink>
+        <AuthLink to="/verify-email">Verify email</AuthLink>
       </p>
     </>
   );

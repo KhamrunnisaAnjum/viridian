@@ -35,7 +35,7 @@ export default function AppRoutes() {
         />
         <Route
           path="/resend-verification"
-          element={<Recovery key="resend" mode="resend" />}
+          element={<Navigate to="/verify-email" replace />}
         />
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
