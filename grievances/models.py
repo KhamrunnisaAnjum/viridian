@@ -100,6 +100,13 @@ class Grievance(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    department = models.ForeignKey(
+    "administration.Department",
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name="grievances"
+)
 
     class Meta:
         ordering = ["-created_at"]
@@ -129,7 +136,6 @@ class Grievance(models.Model):
 
     def __str__(self):
         return self.reference_number
-
 
 class Attachment(models.Model):
     grievance = models.ForeignKey(
